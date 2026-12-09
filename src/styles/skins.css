@@ -1,0 +1,577 @@
+/* Sudoku Board & 11 Progressive Visual Skins */
+
+@property --holo-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.sudoku-board-shell {
+  position: relative;
+  padding: 14px;
+  border-radius: 22px;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.35s ease;
+  /* Default variables */
+  --board-bg: #0f172a;
+  --cell-bg: rgba(15, 23, 42, 0.9);
+  --cell-hover: rgba(51, 65, 85, 0.65);
+  --cell-peer: rgba(51, 65, 85, 0.55);
+  --cell-same: rgba(99, 102, 241, 0.28);
+  --cell-selected: rgba(99, 102, 241, 0.48);
+  --cell-border: rgba(148, 163, 184, 0.18);
+  --box-border: rgba(148, 163, 184, 0.65);
+  --text-fixed: #f8fafc;
+  --text-user: #60a5fa;
+  --text-note: #94a3b8;
+  --text-error: #fb7185;
+  --cell-error-bg: rgba(244, 63, 94, 0.22);
+  --frame-border: rgba(148, 163, 184, 0.25);
+  background: var(--board-bg);
+  border: 2px solid var(--frame-border);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.sudoku-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2.5px solid var(--box-border);
+  background: var(--cell-bg);
+}
+
+.sudoku-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  border-right: 1px solid var(--cell-border);
+  border-bottom: 1px solid var(--cell-border);
+  background: transparent;
+  color: var(--text-user);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(1.05rem, 2.7vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+  transition: background-color 0.14s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.sudoku-cell:nth-child(9n) {
+  border-right: none;
+}
+
+.sudoku-cell.box-right {
+  border-right: 2.5px solid var(--box-border);
+}
+
+.sudoku-cell.box-bottom {
+  border-bottom: 2.5px solid var(--box-border);
+}
+
+.sudoku-cell.row-last {
+  border-bottom: none;
+}
+
+.sudoku-cell:hover {
+  background: var(--cell-hover);
+}
+
+.sudoku-cell.peer {
+  background: var(--cell-peer);
+}
+
+.sudoku-cell.same-digit {
+  background: var(--cell-same);
+}
+
+.sudoku-cell.selected {
+  background: var(--cell-selected);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+  z-index: 2;
+}
+
+.sudoku-cell.fixed {
+  color: var(--text-fixed);
+  font-weight: 800;
+}
+
+.sudoku-cell.invalid {
+  background: var(--cell-error-bg);
+  color: var(--text-error);
+  animation: cellShake 0.3s ease;
+}
+
+.sudoku-cell.just-placed {
+  animation: cellPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sudoku-cell.unit-flash {
+  animation: unitFlash 0.65s ease-out;
+}
+
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  place-items: center;
+  font-size: clamp(0.45rem, 1vw, 0.64rem);
+  line-height: 1;
+  color: var(--text-note);
+  font-weight: 600;
+  overflow: hidden;
+}
+
+@keyframes cellShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes cellPop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes unitFlash {
+  0% { box-shadow: inset 0 0 0 2px #fff, 0 0 18px rgba(255, 255, 255, 0.65); }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+
+/* ========================
+   SKIN 1: Studio Minimalis (Dasar)
+   ======================== */
+.skin-minimal {
+  --board-bg: #0f172a;
+  --cell-bg: rgba(15, 23, 42, 0.94);
+  --text-user: #60a5fa;
+}
+
+/* ========================
+   SKIN 2: Kertas Klasik (Biasa)
+   ======================== */
+.skin-paper-warmth {
+  --board-bg: linear-gradient(145deg, #f6efe2, #eadcc6);
+  --cell-bg: #fffcf5;
+  --cell-hover: rgba(180, 83, 9, 0.08);
+  --cell-peer: rgba(217, 119, 6, 0.11);
+  --cell-same: rgba(180, 83, 9, 0.22);
+  --cell-selected: rgba(217, 119, 6, 0.34);
+  --cell-border: rgba(120, 86, 48, 0.22);
+  --box-border: #6b4423;
+  --text-fixed: #291d12;
+  --text-user: #b45309;
+  --text-note: #8c6b4a;
+  --text-error: #dc2626;
+  --cell-error-bg: rgba(220, 38, 38, 0.16);
+  --frame-border: #c4a47c;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.skin-paper-warmth .sudoku-cell.selected {
+  box-shadow: inset 0 0 0 2px #92400e;
+}
+
+/* ========================
+   SKIN 3: Hutan Zamrud (Langka)
+   ======================== */
+.skin-emerald-breeze {
+  --board-bg: linear-gradient(135deg, #04241d, #0a3d31, #042a22);
+  --cell-bg: rgba(5, 36, 29, 0.88);
+  --cell-hover: rgba(16, 185, 129, 0.16);
+  --cell-peer: rgba(16, 185, 129, 0.12);
+  --cell-same: rgba(52, 211, 153, 0.28);
+  --cell-selected: rgba(16, 185, 129, 0.42);
+  --cell-border: rgba(52, 211, 153, 0.18);
+  --box-border: rgba(52, 211, 153, 0.65);
+  --text-fixed: #ecfdf5;
+  --text-user: #34d399;
+  --text-note: #6ee7b7;
+  --frame-border: rgba(52, 211, 153, 0.45);
+  background-size: 200% 200%;
+  animation: emeraldBreathe 8s ease infinite;
+  box-shadow: 0 18px 45px rgba(16, 185, 129, 0.22);
+}
+
+@keyframes emeraldBreathe {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ========================
+   SKIN 4: Awan Senja (Langka)
+   ======================== */
+.skin-sunset-aura {
+  --board-bg: linear-gradient(145deg, #2b103b, #4a1942, #7a284b);
+  --cell-bg: rgba(34, 14, 48, 0.84);
+  --cell-hover: rgba(251, 113, 133, 0.18);
+  --cell-peer: rgba(244, 114, 182, 0.14);
+  --cell-same: rgba(251, 146, 60, 0.28);
+  --cell-selected: rgba(251, 113, 133, 0.42);
+  --cell-border: rgba(251, 146, 60, 0.2);
+  --box-border: rgba(253, 186, 116, 0.72);
+  --text-fixed: #fff1f2;
+  --text-user: #fdba74;
+  --text-note: #fda4af;
+  --frame-border: rgba(251, 113, 133, 0.55);
+  background-size: 220% 220%;
+  animation: sunsetShift 10s ease infinite;
+  box-shadow: 0 18px 48px rgba(251, 113, 133, 0.25);
+}
+
+@keyframes sunsetShift {
+  0%, 100% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+}
+
+/* ========================
+   SKIN 5: Neon Cyber (Epik)
+   ======================== */
+.skin-cyber-neon {
+  --board-bg: linear-gradient(145deg, #050816, #0b1330);
+  --cell-bg: rgba(7, 11, 28, 0.9);
+  --cell-hover: rgba(6, 182, 212, 0.2);
+  --cell-peer: rgba(6, 182, 212, 0.14);
+  --cell-same: rgba(217, 70, 239, 0.28);
+  --cell-selected: rgba(6, 182, 212, 0.42);
+  --cell-border: rgba(34, 211, 238, 0.22);
+  --box-border: #22d3ee;
+  --text-fixed: #e0f2fe;
+  --text-user: #f472b6;
+  --text-note: #67e8f9;
+  --frame-border: #22d3ee;
+  box-shadow:
+    0 0 24px rgba(34, 211, 238, 0.32),
+    0 0 54px rgba(217, 70, 239, 0.18),
+    inset 0 0 22px rgba(34, 211, 238, 0.14);
+}
+
+.skin-cyber-neon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(34, 211, 238, 0.04) 0px,
+    rgba(34, 211, 238, 0.04) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  animation: cyberScan 6s linear infinite;
+}
+
+@keyframes cyberScan {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 40px; }
+}
+
+/* ========================
+   SKIN 6: Samudra Dalam (Epik)
+   ======================== */
+.skin-abyssal-tide {
+  --board-bg: radial-gradient(circle at 30% 20%, #0b3c5d, #031525 75%);
+  --cell-bg: rgba(4, 24, 42, 0.8);
+  --cell-hover: rgba(56, 189, 248, 0.18);
+  --cell-peer: rgba(14, 165, 233, 0.16);
+  --cell-same: rgba(45, 212, 191, 0.3);
+  --cell-selected: rgba(56, 189, 248, 0.44);
+  --cell-border: rgba(56, 189, 248, 0.22);
+  --box-border: rgba(125, 211, 252, 0.72);
+  --text-fixed: #f0f9ff;
+  --text-user: #5eead4;
+  --text-note: #7dd3fc;
+  --frame-border: rgba(56, 189, 248, 0.6);
+  box-shadow: 0 0 36px rgba(14, 165, 233, 0.32), inset 0 0 30px rgba(45, 212, 191, 0.12);
+}
+
+/* ========================
+   SKIN 7: Emas Kerajaan (Epik)
+   ======================== */
+.skin-royal-gilded {
+  --board-bg: linear-gradient(145deg, #1b140d, #2d2013, #171009);
+  --cell-bg: rgba(24, 18, 12, 0.88);
+  --cell-hover: rgba(234, 179, 8, 0.18);
+  --cell-peer: rgba(234, 179, 8, 0.14);
+  --cell-same: rgba(250, 204, 21, 0.3);
+  --cell-selected: rgba(234, 179, 8, 0.44);
+  --cell-border: rgba(234, 179, 8, 0.22);
+  --box-border: #eab308;
+  --text-fixed: #fef9c3;
+  --text-user: #facc15;
+  --text-note: #d6b669;
+  --frame-border: #eab308;
+  box-shadow: 0 0 32px rgba(234, 179, 8, 0.28), inset 0 0 18px rgba(250, 204, 21, 0.15);
+}
+
+.skin-royal-gilded::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgba(253, 224, 71, 0.14) 50%,
+    transparent 60%
+  );
+  animation: goldSweep 5.5s ease-in-out infinite;
+}
+
+@keyframes goldSweep {
+  0% { transform: translateX(-60%) translateY(-20%); }
+  60%, 100% { transform: translateX(60%) translateY(20%); }
+}
+
+/* ========================
+   SKIN 8: Aurora Borealis (Legendaris)
+   ======================== */
+.skin-aurora-prism {
+  --board-bg: linear-gradient(125deg, #071326, #0d2a3d, #1b1442, #092c2d);
+  --cell-bg: rgba(8, 16, 36, 0.78);
+  --cell-hover: rgba(45, 212, 191, 0.2);
+  --cell-peer: rgba(56, 189, 248, 0.16);
+  --cell-same: rgba(168, 85, 247, 0.32);
+  --cell-selected: rgba(45, 212, 191, 0.44);
+  --cell-border: rgba(103, 232, 249, 0.24);
+  --box-border: rgba(167, 243, 208, 0.8);
+  --text-fixed: #ecfeff;
+  --text-user: #5eead4;
+  --text-note: #a5f3fc;
+  --frame-border: transparent;
+  background-size: 300% 300%;
+  animation: auroraDance 9s ease infinite;
+  box-shadow:
+    0 0 34px rgba(45, 212, 191, 0.35),
+    0 0 60px rgba(168, 85, 247, 0.25);
+}
+
+.skin-aurora-prism::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: linear-gradient(var(--holo-angle), #2dd4bf, #38bdf8, #a855f7, #2dd4bf);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: holoSpin 7s linear infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+
+@keyframes auroraDance {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ========================
+   SKIN 9: Obsidian Bara (Legendaris)
+   ======================== */
+.skin-obsidian-ember {
+  --board-bg: radial-gradient(circle at 50% 95%, #4a1407, #170806 68%);
+  --cell-bg: rgba(20, 8, 7, 0.84);
+  --cell-hover: rgba(249, 115, 22, 0.22);
+  --cell-peer: rgba(234, 88, 12, 0.16);
+  --cell-same: rgba(251, 146, 60, 0.32);
+  --cell-selected: rgba(249, 115, 22, 0.48);
+  --cell-border: rgba(251, 146, 60, 0.22);
+  --box-border: #fb923c;
+  --text-fixed: #fff7ed;
+  --text-user: #fdba74;
+  --text-note: #fca5a5;
+  --frame-border: #f97316;
+  animation: emberPulse 3.5s ease-in-out infinite;
+}
+
+@keyframes emberPulse {
+  0%, 100% {
+    box-shadow: 0 0 28px rgba(249, 115, 22, 0.35), inset 0 0 26px rgba(239, 68, 68, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 48px rgba(249, 115, 22, 0.58), inset 0 0 38px rgba(239, 68, 68, 0.34);
+  }
+}
+
+/* ========================
+   SKIN 10: Galaksi Nebula (Legendaris)
+   ======================== */
+.skin-nebula-cosmos {
+  --board-bg: radial-gradient(circle at 20% 25%, #2e1065, #09061d 65%, #170f3b 100%);
+  --cell-bg: rgba(11, 8, 30, 0.72);
+  --cell-hover: rgba(192, 132, 252, 0.22);
+  --cell-peer: rgba(139, 92, 246, 0.16);
+  --cell-same: rgba(56, 189, 248, 0.32);
+  --cell-selected: rgba(168, 85, 247, 0.48);
+  --cell-border: rgba(192, 132, 252, 0.22);
+  --box-border: rgba(216, 180, 254, 0.78);
+  --text-fixed: #faf5ff;
+  --text-user: #e879f9;
+  --text-note: #c4b5fd;
+  --frame-border: rgba(168, 85, 247, 0.7);
+  box-shadow:
+    0 0 40px rgba(168, 85, 247, 0.42),
+    0 0 75px rgba(56, 189, 248, 0.2),
+    inset 0 0 35px rgba(168, 85, 247, 0.2);
+}
+
+/* ========================
+   SKIN 11: Hologram Kuantum (Mitos)
+   ======================== */
+.skin-quantum-holo {
+  --board-bg: radial-gradient(circle at 50% 50%, #1c1038, #080614 78%);
+  --cell-bg: rgba(10, 8, 26, 0.72);
+  --cell-hover: rgba(244, 63, 94, 0.22);
+  --cell-peer: rgba(99, 102, 241, 0.18);
+  --cell-same: rgba(34, 211, 238, 0.32);
+  --cell-selected: rgba(244, 63, 94, 0.45);
+  --cell-border: rgba(244, 114, 182, 0.24);
+  --box-border: rgba(255, 255, 255, 0.8);
+  --text-fixed: #ffffff;
+  --text-user: #38bdf8;
+  --text-note: #f9a8d4;
+  --frame-border: transparent;
+  box-shadow:
+    0 0 42px rgba(244, 63, 94, 0.42),
+    0 0 85px rgba(56, 189, 248, 0.32);
+}
+
+.skin-quantum-holo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--holo-angle),
+    #f43f5e,
+    #f59e0b,
+    #10b981,
+    #06b6d4,
+    #6366f1,
+    #ec4899,
+    #f43f5e
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: holoSpin 3.8s linear infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.skin-quantum-holo::after {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    transparent 38%,
+    rgba(244, 63, 94, 0.14) 46%,
+    rgba(56, 189, 248, 0.16) 52%,
+    transparent 62%
+  );
+  animation: goldSweep 4.2s ease-in-out infinite;
+}
+
+@keyframes holoSpin {
+  to {
+    --holo-angle: 360deg;
+  }
+}
+
+/* ========================
+   SKIN 12: Sirkuit Matrix (Langka)
+   ======================== */
+.skin-matrix-circuit {
+  --board-bg: linear-gradient(155deg, #021209, #062614);
+  --cell-bg: rgba(3, 20, 11, 0.9);
+  --cell-hover: rgba(34, 197, 94, 0.16);
+  --cell-peer: rgba(34, 197, 94, 0.11);
+  --cell-same: rgba(74, 222, 128, 0.28);
+  --cell-selected: rgba(34, 197, 94, 0.42);
+  --cell-border: rgba(34, 197, 94, 0.22);
+  --box-border: #22c55e;
+  --text-fixed: #dcfce7;
+  --text-user: #4ade80;
+  --text-note: #86efac;
+  --frame-border: #22c55e;
+  box-shadow: 0 0 26px rgba(34, 197, 94, 0.24), inset 0 0 18px rgba(34, 197, 94, 0.14);
+}
+
+/* ========================
+   SKIN 13: Retro Arcade 8-Bit (Epik)
+   ======================== */
+.skin-retro-pixel {
+  --board-bg: linear-gradient(145deg, #160a2a, #281147);
+  --cell-bg: rgba(20, 10, 42, 0.88);
+  --cell-hover: rgba(244, 114, 182, 0.2);
+  --cell-peer: rgba(168, 85, 247, 0.15);
+  --cell-same: rgba(34, 211, 238, 0.3);
+  --cell-selected: rgba(244, 114, 182, 0.45);
+  --cell-border: rgba(244, 114, 182, 0.22);
+  --box-border: #f472b6;
+  --text-fixed: #fdf4ff;
+  --text-user: #22d3ee;
+  --text-note: #f9a8d4;
+  --frame-border: #f472b6;
+  box-shadow: 0 0 28px rgba(244, 114, 182, 0.3), inset 0 0 20px rgba(34, 211, 238, 0.12);
+}
+
+/* ========================
+   SKIN 14: Reaktor Plasma (Legendaris)
+   ======================== */
+.skin-plasma-core {
+  --board-bg: radial-gradient(circle at 50% 50%, #162259, #060a1f 75%);
+  --cell-bg: rgba(7, 11, 36, 0.78);
+  --cell-hover: rgba(56, 189, 248, 0.22);
+  --cell-peer: rgba(99, 102, 241, 0.16);
+  --cell-same: rgba(56, 189, 248, 0.32);
+  --cell-selected: rgba(56, 189, 248, 0.48);
+  --cell-border: rgba(56, 189, 248, 0.24);
+  --box-border: #38bdf8;
+  --text-fixed: #f0f9ff;
+  --text-user: #a78bfa;
+  --text-note: #7dd3fc;
+  --frame-border: transparent;
+  box-shadow: 0 0 38px rgba(56, 189, 248, 0.36), 0 0 70px rgba(139, 92, 246, 0.24);
+}
+
+.skin-plasma-core::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: linear-gradient(var(--holo-angle), #38bdf8, #818cf8, #c084fc, #38bdf8);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: holoSpin 5s linear infinite;
+  pointer-events: none;
+  z-index: 4;
+}
