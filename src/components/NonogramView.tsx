@@ -21,6 +21,7 @@ import {
 } from '../games/nonogram/engine';
 import type { NonogramWinOutcome } from '../systems/progressStorage';
 import { getSkinById, RARITY_META } from '../systems/skins';
+import { playGameSound } from '../systems/soundEffects';
 import type {
   NonogramCellMark,
   NonogramPuzzleDef,
@@ -60,6 +61,7 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
   const [status, setStatus] = useState<'playing' | 'won'>('playing');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [winOutcome, setWinOutcome] = useState<NonogramWinOutcome | null>(null);
+  const activeSkin = getSkinById(progress.equippedSkinByGame.nonogram);
 
   const draggingRef = useRef(false);
   const dragTargetMarkRef = useRef<NonogramCellMark>(1);
@@ -81,13 +83,14 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
   }, [status]);
 
   const loadPuzzle = useCallback((nextPuzzle: NonogramPuzzleDef) => {
+    playGameSound('start', activeSkin.id);
     setTier(nextPuzzle.tier);
     setPuzzle(nextPuzzle);
     setGrid(createEmptyNonogramGrid(nextPuzzle.size));
     setStatus('playing');
     setElapsedSeconds(0);
     setWinOutcome(null);
-  }, []);
+  }, [activeSkin.id]);
 
   const handleSelectTier = useCallback(
     (nextTier: NonogramSizeTier) => {
@@ -100,24 +103,23 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
   const applyMark = useCallback(
     (row: number, col: number, mark: NonogramCellMark) => {
       if (status !== 'playing') return;
-      setGrid((prev) => {
-        if (prev[row][col] === mark) return prev;
-        const next = prev.map((r) => [...r]);
-        next[row][col] = mark;
+      if (grid[row][col] === mark) return;
+      const next = grid.map((line) => [...line]);
+      next[row][col] = mark;
+      setGrid(next);
 
-        if (isNonogramSolved(next, clues.rowClues, clues.colClues)) {
-          setStatus('won');
-          const outcome = onGameWon({
-            puzzleId: puzzle.id,
-            tier: puzzle.tier,
-            durationSeconds: elapsedSeconds,
-          });
-          setWinOutcome(outcome);
-        }
-        return next;
-      });
+      if (isNonogramSolved(next, clues.rowClues, clues.colClues)) {
+        playGameSound('win', activeSkin.id);
+        setStatus('won');
+        const outcome = onGameWon({
+          puzzleId: puzzle.id,
+          tier: puzzle.tier,
+          durationSeconds: elapsedSeconds,
+        });
+        setWinOutcome(outcome);
+      }
     },
-    [status, clues, onGameWon, puzzle.id, puzzle.tier, elapsedSeconds]
+    [status, grid, clues, onGameWon, puzzle.id, puzzle.tier, elapsedSeconds, activeSkin.id]
   );
 
   const handleCellPointerDown = useCallback(
@@ -138,17 +140,23 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
 
       draggingRef.current = true;
       dragTargetMarkRef.current = targetMark;
+      if (current !== targetMark) {
+        playGameSound(targetMark === 0 ? 'move' : 'success', activeSkin.id);
+      }
       applyMark(row, col, targetMark);
     },
-    [status, grid, tool, applyMark]
+    [status, grid, tool, applyMark, activeSkin.id]
   );
 
   const handleCellPointerEnter = useCallback(
     (row: number, col: number) => {
       if (!draggingRef.current || status !== 'playing') return;
+      if (grid[row][col] !== dragTargetMarkRef.current) {
+        playGameSound(dragTargetMarkRef.current === 0 ? 'move' : 'success', activeSkin.id);
+      }
       applyMark(row, col, dragTargetMarkRef.current);
     },
-    [status, applyMark]
+    [status, grid, applyMark, activeSkin.id]
   );
 
   const handleRightClick = useCallback(
@@ -156,13 +164,15 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
       e.preventDefault();
       if (status !== 'playing') return;
       const current = grid[row][col];
+      if (current !== 2) playGameSound('success', activeSkin.id);
       applyMark(row, col, current === 2 ? 0 : 2);
     },
-    [status, grid, applyMark]
+    [status, grid, applyMark, activeSkin.id]
   );
 
   const handleHint = useCallback(() => {
     if (status !== 'playing') return;
+    playGameSound('hint', activeSkin.id);
     const candidates: Array<{ r: number; c: number; mark: NonogramCellMark }> = [];
     for (let r = 0; r < puzzle.size; r++) {
       for (let c = 0; c < puzzle.size; c++) {
@@ -177,7 +187,7 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
     if (candidates.length === 0) return;
     const pick = candidates[Math.floor(Math.random() * candidates.length)];
     applyMark(pick.r, pick.c, pick.mark);
-  }, [status, puzzle, grid, applyMark]);
+  }, [status, puzzle, grid, applyMark, activeSkin.id]);
 
   const tierPuzzles = useMemo(
     () => NONOGRAM_PUZZLES.filter((p) => p.tier === tier),
@@ -279,7 +289,7 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
           </div>
 
           {/* Clue + Pixel Grid */}
-          <div className="nonogram-board-frame">
+          <div className={`nonogram-board-frame nonogram-skin-${activeSkin.effectType}`}>
             <div
               className="nonogram-matrix"
               style={{
@@ -338,7 +348,7 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
                 style={{
                   gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))`,
                   gridTemplateRows: `repeat(${puzzle.size}, minmax(0, 1fr))`,
-                  '--pixel-color': puzzle.accentColor,
+                  '--pixel-color': activeSkin.previewColors[1],
                 } as React.CSSProperties}
                 role="grid"
                 aria-label="Papan Nonogram Pixel"
@@ -503,7 +513,7 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
                 {winOutcome.newlyUnlockedAchievements.map((ach) => {
                   const skin = getSkinById(ach.skinRewardId);
                   const rarity = RARITY_META[skin.rarity];
-                  const equipped = progress.equippedSkinId === skin.id;
+                  const equipped = progress.equippedSkinByGame[skin.gameId] === skin.id;
                   return (
                     <div
                       key={ach.id}

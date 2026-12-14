@@ -1,7 +1,8 @@
-import { Check, Lock, Palette, Sparkles } from 'lucide-react';
+import { Bomb, Check, Crosshair, Grid3X3, Lock, Palette, Shapes, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 import { ACHIEVEMENTS } from '../systems/achievements';
-import { BOARD_SKINS, RARITY_META } from '../systems/skins';
-import type { PlayerProgressState } from '../types/gameStation';
+import { GAME_LABELS, GAME_SKINS, RARITY_META } from '../systems/skins';
+import type { GameSkin, PlayableGameId, PlayerProgressState } from '../types/gameStation';
 import { SkinEffectCanvas } from './SkinEffectCanvas';
 
 interface SkinsGalleryViewProps {
@@ -16,11 +17,131 @@ const MINI_PREVIEW_CELLS = [
   9, 0, 2,
 ];
 
+const NONOGRAM_PREVIEW = [1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1];
+
+function SkinPreview({ skin }: { skin: GameSkin }) {
+  const [background, accent, secondary] = skin.previewColors;
+  const frameStyle: React.CSSProperties = {
+    height: 132,
+    marginBottom: '0.85rem',
+    padding: 12,
+    borderRadius: 14,
+    border: `1px solid ${accent}88`,
+    background: `radial-gradient(circle at 50% 30%, ${secondary}, ${background} 78%)`,
+    boxShadow: `0 8px 26px ${accent}22`,
+    overflow: 'hidden',
+  };
+
+  if (skin.gameId === 'sudoku') {
+    return (
+      <div className={`sudoku-board-shell skin-${skin.effectType}`} style={frameStyle}>
+        <SkinEffectCanvas effectType={skin.effectType} />
+        <div
+          className="sudoku-grid"
+          style={{
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
+            aspectRatio: '3 / 2',
+            borderRadius: 8,
+          }}
+        >
+          {MINI_PREVIEW_CELLS.map((val, idx) => {
+            const isSelected = idx === 4;
+            const isPeer = idx === 1 || idx === 3 || idx === 5 || idx === 7;
+            return (
+              <div
+                key={idx}
+                className={`sudoku-cell ${val !== 0 ? 'fixed' : ''} ${isSelected ? 'selected' : isPeer ? 'peer' : ''}`}
+                style={{
+                  fontSize: '0.98rem',
+                  borderRight: (idx + 1) % 3 === 0 ? 'none' : undefined,
+                  borderBottom: idx >= 6 ? 'none' : undefined,
+                }}
+              >
+                {val !== 0 ? val : idx === 1 ? '7' : ''}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (skin.gameId === 'minesweeper') {
+    return (
+      <div style={{ ...frameStyle, display: 'grid', placeItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 28px)', gap: 4 }}>
+          {[1, 0, 2, 0, 1, 0, 3, 0, 2, 0, 1, 0, 1, 0, 2].map((cell, index) => (
+            <div
+              key={index}
+              style={{
+                width: 28,
+                height: 24,
+                borderRadius: 4,
+                display: 'grid',
+                placeItems: 'center',
+                color: accent,
+                fontSize: 11,
+                fontWeight: 800,
+                background: cell ? `${accent}30` : `${secondary}80`,
+                border: `1px solid ${accent}55`,
+              }}
+            >
+              {cell || ''}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (skin.gameId === 'nonogram') {
+    return (
+      <div style={{ ...frameStyle, display: 'grid', placeItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 18px)', gap: 3 }}>
+          {NONOGRAM_PREVIEW.map((filled, index) => (
+            <div
+              key={index}
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: 2,
+                background: filled ? accent : `${secondary}80`,
+                border: `1px solid ${accent}55`,
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ ...frameStyle, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
+      <div style={{ display: 'grid', justifyItems: 'center', gap: 6, color: accent }}>
+        <Crosshair size={24} />
+        <span className="mono" style={{ fontSize: 10 }}>LASER</span>
+      </div>
+      <div style={{ fontSize: 35, color: accent, textShadow: `0 0 16px ${accent}` }}>▲</div>
+      <div style={{ display: 'grid', justifyItems: 'center', gap: 6, color: '#f8fafc' }}>
+        <span className="mono" style={{ fontSize: 12, color: accent }}>CYBER</span>
+        <span className="mono" style={{ fontSize: 10, color: secondary }}>WORD TARGET</span>
+      </div>
+    </div>
+  );
+}
+
 export function SkinsGalleryView({
   progress,
   onEquipSkin,
   onGoToAchievements,
 }: SkinsGalleryViewProps) {
+  const [gameFilter, setGameFilter] = useState<'all' | PlayableGameId>('all');
+  const visibleSkins =
+    gameFilter === 'all'
+      ? GAME_SKINS
+      : GAME_SKINS.filter((skin) => skin.gameId === gameFilter);
+
   return (
     <div>
       <div
@@ -38,10 +159,10 @@ export function SkinsGalleryView({
         <div>
           <h1 style={{ margin: '0 0 0.35rem', fontSize: '1.5rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 10 }}>
             <Palette size={24} color="#c084fc" />
-            Koleksi Skin & Tema Papan Sudoku
+            Koleksi Skin Per Game
           </h1>
           <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem' }}>
-            Pratinjau langsung seluruh skin papan. Skin berperingkat tinggi memiliki animasi, pendar cahaya, hingga partikel hidup!
+            Setiap game memiliki koleksi skin dan efek visualnya sendiri. Skin hanya dapat dipasang pada game asalnya.
           </p>
         </div>
 
@@ -50,10 +171,31 @@ export function SkinsGalleryView({
         </button>
       </div>
 
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+        {(
+          [
+            { id: 'all', label: `Semua (${GAME_SKINS.length})` },
+            { id: 'sudoku', label: GAME_LABELS.sudoku },
+            { id: 'minesweeper', label: GAME_LABELS.minesweeper },
+            { id: 'nonogram', label: GAME_LABELS.nonogram },
+            { id: 'typing-shooter', label: GAME_LABELS['typing-shooter'] },
+          ] as const
+        ).map((game) => (
+          <button
+            key={game.id}
+            className={gameFilter === game.id ? 'btn-primary' : 'btn-secondary'}
+            style={{ padding: '0.46rem 0.85rem', fontSize: '0.82rem' }}
+            onClick={() => setGameFilter(game.id)}
+          >
+            {game.label}
+          </button>
+        ))}
+      </div>
+
       <div className="cards-grid">
-        {BOARD_SKINS.map((skin) => {
+        {visibleSkins.map((skin) => {
           const unlocked = progress.unlockedSkins.includes(skin.id);
-          const equipped = progress.equippedSkinId === skin.id;
+          const equipped = progress.equippedSkinByGame[skin.gameId] === skin.id;
           const rarity = RARITY_META[skin.rarity];
           const reqAch = ACHIEVEMENTS.find((a) => a.id === skin.achievementId);
 
@@ -99,49 +241,18 @@ export function SkinsGalleryView({
                   ) : null}
                 </div>
 
-                {/* Live Mini Board Preview */}
-                <div
-                  className={`sudoku-board-shell skin-${skin.effectType}`}
-                  style={{
-                    padding: 10,
-                    borderRadius: 14,
-                    marginBottom: '0.85rem',
-                    opacity: unlocked ? 1 : 0.85,
-                  }}
-                >
-                  <SkinEffectCanvas effectType={skin.effectType} />
-                  <div
-                    className="sudoku-grid"
-                    style={{
-                      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                      gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
-                      aspectRatio: '3 / 2',
-                      borderRadius: 8,
-                    }}
-                  >
-                    {MINI_PREVIEW_CELLS.map((val, idx) => {
-                      const isSelected = idx === 4;
-                      const isPeer = idx === 1 || idx === 3 || idx === 5 || idx === 7;
-                      return (
-                        <div
-                          key={idx}
-                          className={`sudoku-cell ${val !== 0 ? 'fixed' : ''} ${isSelected ? 'selected' : isPeer ? 'peer' : ''}`}
-                          style={{
-                            fontSize: '0.98rem',
-                            borderRight: (idx + 1) % 3 === 0 ? 'none' : undefined,
-                            borderBottom: idx >= 6 ? 'none' : undefined,
-                          }}
-                        >
-                          {val !== 0 ? val : idx === 1 ? '7' : ''}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                <SkinPreview skin={skin} />
 
                 <h3 style={{ margin: '0 0 0.28rem', fontSize: '1.08rem', fontWeight: 800 }}>
                   {skin.name}
                 </h3>
+                <div style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700, marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  {skin.gameId === 'sudoku' ? <Grid3X3 size={13} /> : null}
+                  {skin.gameId === 'minesweeper' ? <Bomb size={13} /> : null}
+                  {skin.gameId === 'nonogram' ? <Shapes size={13} /> : null}
+                  {skin.gameId === 'typing-shooter' ? <Crosshair size={13} /> : null}
+                  {GAME_LABELS[skin.gameId]}
+                </div>
                 <div
                   style={{
                     fontSize: '0.76rem',

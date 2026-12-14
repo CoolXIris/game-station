@@ -6,6 +6,7 @@ import { Navbar, type ActiveTab } from './components/Navbar';
 import { NonogramView } from './components/NonogramView';
 import { SkinsGalleryView } from './components/SkinsGalleryView';
 import { SudokuView } from './components/SudokuView';
+import { TypingShooterView } from './components/TypingShooterView';
 import {
   loadActiveSudokuGame,
   loadPlayerProgress,
@@ -13,13 +14,17 @@ import {
   recordNonogramWin,
   recordSudokuLoss,
   recordSudokuWin,
+  recordTypingRun,
   savePlayerProgress,
 } from './systems/progressStorage';
+import { getSkinById } from './systems/skins';
 import type {
   MinesweeperDifficulty,
   NonogramSizeTier,
+  PlayableGameId,
   PlayerProgressState,
   SudokuDifficulty,
+  TypingDifficulty,
 } from './types/gameStation';
 
 export function App() {
@@ -31,9 +36,16 @@ export function App() {
   }, [progress]);
 
   const handleEquipSkin = useCallback((skinId: string) => {
+    const skin = getSkinById(skinId);
     setProgress((prev) => {
-      if (!prev.unlockedSkins.includes(skinId)) return prev;
-      return { ...prev, equippedSkinId: skinId };
+      if (!prev.unlockedSkins.includes(skinId) || skin.id !== skinId) return prev;
+      return {
+        ...prev,
+        equippedSkinByGame: {
+          ...prev.equippedSkinByGame,
+          [skin.gameId]: skinId,
+        },
+      };
     });
   }, []);
 
@@ -73,18 +85,33 @@ export function App() {
     setProgress((prev) => recordSudokuLoss(prev));
   }, []);
 
+  const handleTypingRunFinished = useCallback(
+    (result: {
+      difficulty: TypingDifficulty;
+      won: boolean;
+      score: number;
+      wpm: number;
+      wordsDestroyed: number;
+    }) => {
+      const outcome = recordTypingRun(progress, result);
+      setProgress(outcome.nextState);
+      return outcome;
+    },
+    [progress]
+  );
+
   const savedGame = activeTab === 'hub' ? loadActiveSudokuGame() : null;
 
   return (
     <div className="app-shell">
       <Navbar activeTab={activeTab} onChangeTab={setActiveTab} progress={progress} />
 
-      <main className="main-container">
+      <main className={`main-container ${activeTab === 'typing-shooter' ? 'main-container-typing' : ''}`}>
         {activeTab === 'hub' && (
           <HubView
             progress={progress}
             savedGame={savedGame}
-            onPlayGame={(gameId) => setActiveTab(gameId)}
+            onPlayGame={(gameId: PlayableGameId) => setActiveTab(gameId)}
             onOpenAchievements={() => setActiveTab('achievements')}
             onOpenSkins={() => setActiveTab('skins')}
           />
@@ -117,11 +144,20 @@ export function App() {
           />
         )}
 
+        {activeTab === 'typing-shooter' && (
+          <TypingShooterView
+            progress={progress}
+            onRunFinished={handleTypingRunFinished}
+            onEquipSkin={handleEquipSkin}
+            onOpenSkins={() => setActiveTab('skins')}
+          />
+        )}
+
         {activeTab === 'achievements' && (
           <AchievementsView
             progress={progress}
             onEquipSkin={handleEquipSkin}
-            onPlaySudoku={() => setActiveTab('sudoku')}
+            onPlayGame={(gameId) => setActiveTab(gameId)}
           />
         )}
 

@@ -1,8 +1,13 @@
-import type { AchievementDef, PlayerStats } from '../types/gameStation';
+import type { AchievementDef, PlayableGameId, PlayerStats } from '../types/gameStation';
+import { DEFAULT_SKIN_BY_GAME } from './skins';
 
 export const ACHIEVEMENTS: AchievementDef[] = [
+  // ========================
+  // SUDOKU ACHIEVEMENTS
+  // ========================
   {
     id: 'first-easy-win',
+    gameId: 'sudoku',
     title: 'Langkah Pertama',
     description: 'Selesaikan permainan Sudoku tingkat Mudah sebanyak 1 kali.',
     rarity: 'biasa',
@@ -14,6 +19,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'easy-veteran',
+    gameId: 'sudoku',
     title: 'Pemanasan Tuntas',
     description: 'Selesaikan Sudoku tingkat Mudah sebanyak 5 kali.',
     rarity: 'langka',
@@ -25,6 +31,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'speed-runner',
+    gameId: 'sudoku',
     title: 'Kecepatan Kilat',
     description: 'Menangkan Sudoku tingkat Sedang atau lebih tinggi dalam waktu di bawah 4 menit (240 detik).',
     rarity: 'langka',
@@ -43,6 +50,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'medium-master-10',
+    gameId: 'sudoku',
     title: 'Penguasa Tengah',
     description: 'Mainkan dan selesaikan Sudoku tingkat Sedang sebanyak 10 kali.',
     rarity: 'epik',
@@ -54,6 +62,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'hard-conqueror-5',
+    gameId: 'sudoku',
     title: 'Penakluk Sulit',
     description: 'Selesaikan Sudoku tingkat Sulit sebanyak 5 kali.',
     rarity: 'epik',
@@ -65,6 +74,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'flawless-hard',
+    gameId: 'sudoku',
     title: 'Pikiran Tajam',
     description: 'Menangkan Sudoku tingkat Sulit atau lebih tinggi tanpa membuat satu pun kesalahan.',
     rarity: 'epik',
@@ -80,6 +90,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'expert-conqueror-5',
+    gameId: 'sudoku',
     title: 'Ahli Strategi',
     description: 'Selesaikan Sudoku tingkat Ahli sebanyak 5 kali.',
     rarity: 'legendaris',
@@ -91,6 +102,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'no-hint-expert',
+    gameId: 'sudoku',
     title: 'Mandiri Mutlak',
     description: 'Menangkan Sudoku tingkat Ahli atau Master tanpa menggunakan Petunjuk sama sekali.',
     rarity: 'legendaris',
@@ -104,6 +116,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'master-first-win',
+    gameId: 'sudoku',
     title: 'Sang Grandmaster',
     description: 'Selesaikan tantangan tertinggi Sudoku tingkat Master sebanyak 1 kali.',
     rarity: 'legendaris',
@@ -115,6 +128,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'master-legend-10',
+    gameId: 'sudoku',
     title: 'Legenda Abadi',
     description: 'Selesaikan Sudoku tingkat Master sebanyak 10 kali untuk meraih skin Mitos.',
     rarity: 'mitos',
@@ -124,10 +138,15 @@ export const ACHIEVEMENTS: AchievementDef[] = [
       return { current, target: 10, unlocked: stats.winsByDifficulty.master >= 10 };
     },
   },
+
+  // ========================
+  // MINESWEEPER ACHIEVEMENTS
+  // ========================
   {
     id: 'minesweeper-3-wins',
+    gameId: 'minesweeper',
     title: 'Penjinak Ranjau',
-    description: 'Menangkan permainan Minesweeper Cyber sebanyak 3 kali pada tingkat apa saja.',
+    description: 'Menangkan permainan Minesweeper Cyber sebanyak 3 kali pada sektor apa saja.',
     rarity: 'langka',
     skinRewardId: 'matrix-circuit',
     evaluate: (stats: PlayerStats) => {
@@ -139,7 +158,48 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     },
   },
   {
+    id: 'minesweeper-operasional-win',
+    gameId: 'minesweeper',
+    title: 'Spesialis Operasional',
+    description: 'Menangkan Minesweeper Cyber sektor Operasional (12×12) minimal 1 kali.',
+    rarity: 'epik',
+    skinRewardId: 'mine-gold-bunker',
+    evaluate: (stats: PlayerStats) => {
+      const wins = stats.minesweeperWinsByDifficulty.operasional;
+      return { current: Math.min(wins, 1), target: 1, unlocked: wins >= 1 };
+    },
+  },
+  {
+    id: 'minesweeper-elite-win',
+    gameId: 'minesweeper',
+    title: 'Komandan Sektor Elit',
+    description: 'Taklukkan papan Minesweeper Cyber sektor Elit (16×16) minimal 1 kali.',
+    rarity: 'legendaris',
+    skinRewardId: 'plasma-core',
+    evaluate: (stats: PlayerStats) => {
+      const wins = stats.minesweeperWinsByDifficulty.elit;
+      return { current: Math.min(wins, 1), target: 1, unlocked: wins >= 1 };
+    },
+  },
+
+  // ========================
+  // NONOGRAM ACHIEVEMENTS
+  // ========================
+  {
+    id: 'nonogram-2-puzzles',
+    gameId: 'nonogram',
+    title: 'Arsitek Grid',
+    description: 'Selesaikan 2 puzzle Nonogram Pixel berbeda.',
+    rarity: 'langka',
+    skinRewardId: 'nono-blueprint',
+    evaluate: (stats: PlayerStats) => {
+      const count = stats.nonogramSolvedIds.length;
+      return { current: Math.min(count, 2), target: 2, unlocked: count >= 2 };
+    },
+  },
+  {
     id: 'nonogram-5-puzzles',
+    gameId: 'nonogram',
     title: 'Seniman Piksel',
     description: 'Selesaikan 5 puzzle Nonogram Pixel berbeda untuk membuka tema Retro Arcade.',
     rarity: 'epik',
@@ -150,13 +210,61 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     },
   },
   {
-    id: 'minesweeper-elite-win',
-    title: 'Komandan Sektor Elit',
-    description: 'Taklukkan papan Minesweeper Cyber tingkat Elit (16×16) minimal 1 kali.',
+    id: 'nonogram-10x10-master',
+    gameId: 'nonogram',
+    title: 'Maestro Piksel 10×10',
+    description: 'Selesaikan Nonogram Pixel ukuran 10×10 sebanyak 3 kali.',
     rarity: 'legendaris',
-    skinRewardId: 'plasma-core',
+    skinRewardId: 'nono-holo-prism',
     evaluate: (stats: PlayerStats) => {
-      const wins = stats.minesweeperWinsByDifficulty.elit;
+      const wins = stats.nonogramWinsByTier['10x10'];
+      return { current: Math.min(wins, 3), target: 3, unlocked: wins >= 3 };
+    },
+  },
+
+  // ========================
+  // TYPEBLASTER ACHIEVEMENTS
+  // ========================
+  {
+    id: 'typing-first-win',
+    gameId: 'typing-shooter',
+    title: 'Penembak Jitu',
+    description: 'Selesaikan misi TypeBlaster Cyber tingkat Kadet atau hancurkan total 40 kata.',
+    rarity: 'langka',
+    skinRewardId: 'type-emerald-wing',
+    evaluate: (stats: PlayerStats) => {
+      const wonKadet =
+        stats.typingWinsByDifficulty.kadet +
+        stats.typingWinsByDifficulty.pilot +
+        stats.typingWinsByDifficulty.ace;
+      const unlocked = wonKadet >= 1 || stats.typingTotalWordsDestroyed >= 40;
+      const current = wonKadet >= 1 ? 40 : Math.min(stats.typingTotalWordsDestroyed, 40);
+      return { current, target: 40, unlocked };
+    },
+  },
+  {
+    id: 'typing-pilot-win',
+    gameId: 'typing-shooter',
+    title: 'Pilot Api Surya',
+    description: 'Menangkan misi TypeBlaster Cyber tingkat Pilot atau capai kecepatan 50 WPM.',
+    rarity: 'epik',
+    skinRewardId: 'type-solar-phoenix',
+    evaluate: (stats: PlayerStats) => {
+      const wonPilot =
+        stats.typingWinsByDifficulty.pilot + stats.typingWinsByDifficulty.ace >= 1;
+      const unlocked = wonPilot || stats.typingBestWpm >= 50;
+      return { current: unlocked ? 1 : 0, target: 1, unlocked };
+    },
+  },
+  {
+    id: 'typing-ace-win',
+    gameId: 'typing-shooter',
+    title: 'Legenda Ketik Ace',
+    description: 'Taklukkan misi tertinggi TypeBlaster Cyber tingkat Ace untuk membuka Phantom Kuantum.',
+    rarity: 'legendaris',
+    skinRewardId: 'type-void-phantom',
+    evaluate: (stats: PlayerStats) => {
+      const wins = stats.typingWinsByDifficulty.ace;
       return { current: Math.min(wins, 1), target: 1, unlocked: wins >= 1 };
     },
   },
@@ -182,7 +290,7 @@ export function evaluateAchievements(
   }
 
   const allUnlockedIds = Array.from(unlockedSet);
-  const skinSet = new Set<string>(['minimal-studio']);
+  const skinSet = new Set<string>(Object.values(DEFAULT_SKIN_BY_GAME));
   for (const ach of ACHIEVEMENTS) {
     if (unlockedSet.has(ach.id)) {
       skinSet.add(ach.skinRewardId);
@@ -194,4 +302,8 @@ export function evaluateAchievements(
     allUnlockedIds,
     allUnlockedSkinIds: Array.from(skinSet),
   };
+}
+
+export function getAchievementsForGame(gameId: PlayableGameId): AchievementDef[] {
+  return ACHIEVEMENTS.filter((a) => a.gameId === gameId);
 }

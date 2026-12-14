@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createEmptyMinesweeperBoard,
   isMinesweeperUnlocked,
@@ -21,11 +21,15 @@ import {
   isValidPlacement,
 } from '../games/sudoku/engine';
 import { ACHIEVEMENTS } from '../systems/achievements';
+import { getSkinById } from '../systems/skins';
 import {
   createInitialPlayerProgress,
+  createInitialStats,
+  loadPlayerProgress,
   recordMinesweeperWin,
   recordNonogramWin,
   recordSudokuWin,
+  recordTypingRun,
 } from '../systems/progressStorage';
 import { DIFFICULTY_ORDER } from '../types/gameStation';
 
@@ -231,5 +235,87 @@ describe('Nonogram Pixel Engine & Achievements', () => {
     }
     expect(state.unlockedAchievements).toContain('nonogram-5-puzzles');
     expect(state.unlockedSkins).toContain('retro-pixel');
+  });
+});
+
+describe('TypeBlaster Progression & Game-Specific Skins', () => {
+  it('keeps every achievement reward in the same game as its achievement', () => {
+    for (const achievement of ACHIEVEMENTS) {
+      expect(getSkinById(achievement.skinRewardId).gameId).toBe(achievement.gameId);
+    }
+  });
+
+  it('migrates a legacy equipped Sudoku skin without applying it to other games', () => {
+    const savedProgress = {
+      stats: createInitialStats(),
+      unlockedAchievements: [],
+      unlockedSkins: ['minimal-studio', 'classic-ivory'],
+      equippedSkinId: 'classic-ivory',
+    };
+    vi.stubGlobal('localStorage', {
+      getItem: () => JSON.stringify(savedProgress),
+    });
+
+    try {
+      const state = loadPlayerProgress();
+      expect(state.equippedSkinByGame.sudoku).toBe('classic-ivory');
+      expect(state.equippedSkinByGame.minesweeper).toBe('mine-radar');
+      expect(state.equippedSkinByGame.nonogram).toBe('nono-studio');
+      expect(state.equippedSkinByGame['typing-shooter']).toBe('type-interceptor');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('tracks typing runs and unlocks only TypeBlaster rewards at their milestones', () => {
+    let state = createInitialPlayerProgress();
+    expect(state.equippedSkinByGame['typing-shooter']).toBe('type-interceptor');
+    expect(state.equippedSkinByGame.sudoku).toBe('minimal-studio');
+
+    const loss = recordTypingRun(state, {
+      difficulty: 'kadet',
+      won: false,
+      score: 120,
+      wpm: 24,
+      wordsDestroyed: 4,
+    });
+    state = loss.nextState;
+    expect(state.stats.totalGamesPlayed).toBe(1);
+    expect(state.stats.totalWins).toBe(0);
+    expect(state.stats.typingWinsByDifficulty.kadet).toBe(0);
+    expect(state.unlockedSkins).not.toContain('type-emerald-wing');
+
+    const kadetWin = recordTypingRun(state, {
+      difficulty: 'kadet',
+      won: true,
+      score: 420,
+      wpm: 36,
+      wordsDestroyed: 12,
+    });
+    state = kadetWin.nextState;
+    expect(kadetWin.newlyUnlockedDifficulty).toBe('pilot');
+    expect(state.unlockedSkins).toContain('type-emerald-wing');
+    expect(state.unlockedSkins).not.toContain('type-solar-phoenix');
+
+    const pilotWin = recordTypingRun(state, {
+      difficulty: 'pilot',
+      won: true,
+      score: 900,
+      wpm: 48,
+      wordsDestroyed: 20,
+    });
+    state = pilotWin.nextState;
+    expect(pilotWin.newlyUnlockedDifficulty).toBe('ace');
+    expect(state.unlockedSkins).toContain('type-solar-phoenix');
+
+    state = recordTypingRun(state, {
+      difficulty: 'ace',
+      won: true,
+      score: 1800,
+      wpm: 56,
+      wordsDestroyed: 32,
+    }).nextState;
+    expect(state.unlockedSkins).toContain('type-void-phantom');
+    expect(state.equippedSkinByGame.sudoku).toBe('minimal-studio');
   });
 });

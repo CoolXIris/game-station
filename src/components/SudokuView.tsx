@@ -32,6 +32,7 @@ import {
 } from '../systems/progressStorage';
 import type { WinOutcome } from '../systems/progressStorage';
 import { getSkinById, RARITY_META } from '../systems/skins';
+import { playGameSound } from '../systems/soundEffects';
 import type {
   PlayerProgressState,
   SudokuDifficulty,
@@ -112,7 +113,7 @@ export function SudokuView({
   const wrongTimerRef = useRef<number | null>(null);
   const flashTimerRef = useRef<number | null>(null);
 
-  const activeSkin = getSkinById(progress.equippedSkinId);
+  const activeSkin = getSkinById(progress.equippedSkinByGame.sudoku);
   const activeRarity = RARITY_META[activeSkin.rarity];
 
   // Persist active game whenever state changes
@@ -180,6 +181,7 @@ export function SudokuView({
       if (game.board[row][col] === game.solution[row][col]) return;
 
       if (notesMode) {
+        playGameSound('select', activeSkin.id);
         setHistory((prev) => [
           ...prev,
           { board: cloneGrid(game.board), notes: cloneNotes(game.notes) },
@@ -200,6 +202,7 @@ export function SudokuView({
       const isCorrect = game.solution[row][col] === num;
 
       if (!isCorrect) {
+        playGameSound('error', activeSkin.id);
         const key = `${row}-${col}`;
         setWrongCell(key);
         if (wrongTimerRef.current) window.clearTimeout(wrongTimerRef.current);
@@ -213,6 +216,7 @@ export function SudokuView({
           status: lost ? 'lost' : 'playing',
         }));
         if (lost) {
+          playGameSound('lose', activeSkin.id);
           onGameLost();
         }
         return;
@@ -247,6 +251,7 @@ export function SudokuView({
       triggerUnitFlash(row, col, nextBoard, game.solution);
 
       const solved = isBoardSolved(nextBoard, game.solution);
+      playGameSound(solved ? 'win' : 'success', activeSkin.id);
       setGame((prev) => ({
         ...prev,
         board: nextBoard,
@@ -265,7 +270,7 @@ export function SudokuView({
         setWinOutcome(outcome);
       }
     },
-    [selected, game, paused, notesMode, onGameLost, onGameWon, triggerUnitFlash]
+    [selected, game, paused, notesMode, onGameLost, onGameWon, triggerUnitFlash, activeSkin.id]
   );
 
   const handleErase = useCallback(() => {
@@ -300,6 +305,7 @@ export function SudokuView({
 
   const handleHint = useCallback(() => {
     if (game.status !== 'playing' || paused) return;
+    playGameSound('hint', activeSkin.id);
     let target = selected;
     if (!target || game.board[target.row][target.col] !== 0) {
       const empties: { row: number; col: number }[] = [];
@@ -342,6 +348,7 @@ export function SudokuView({
 
     if (solved) {
       setBurstTick((t) => t + 2);
+      playGameSound('win', activeSkin.id);
       const outcome = onGameWon({
         difficulty: game.difficulty,
         durationSeconds: game.elapsedSeconds,
@@ -350,7 +357,7 @@ export function SudokuView({
       });
       setWinOutcome(outcome);
     }
-  }, [game, paused, selected, onGameWon, triggerUnitFlash]);
+  }, [activeSkin.id, game, paused, selected, onGameWon, triggerUnitFlash]);
 
   // Keyboard support
   useEffect(() => {
@@ -577,7 +584,10 @@ export function SudokuView({
                         key={key}
                         type="button"
                         className={classes}
-                        onClick={() => setSelected({ row: r, col: c })}
+                        onClick={() => {
+                          setSelected({ row: r, col: c });
+                          playGameSound('select', activeSkin.id);
+                        }}
                         aria-label={`Baris ${r + 1} Kolom ${c + 1}${val ? `, angka ${val}` : ', kosong'}`}
                       >
                         {val !== 0 ? (
@@ -795,7 +805,7 @@ export function SudokuView({
                   {winOutcome.newlyUnlockedAchievements.map((ach) => {
                     const skin = getSkinById(ach.skinRewardId);
                     const rarity = RARITY_META[skin.rarity];
-                    const equipped = progress.equippedSkinId === skin.id;
+                    const equipped = progress.equippedSkinByGame[skin.gameId] === skin.id;
                     return (
                       <div
                         key={ach.id}

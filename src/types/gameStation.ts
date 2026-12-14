@@ -1,3 +1,5 @@
+export type PlayableGameId = 'sudoku' | 'minesweeper' | 'nonogram' | 'typing-shooter';
+
 export type SudokuDifficulty = 'mudah' | 'sedang' | 'sulit' | 'ahli' | 'master';
 
 export const DIFFICULTY_ORDER: readonly SudokuDifficulty[] = [
@@ -21,6 +23,7 @@ export interface DifficultyMeta {
 export type SkinRarity = 'dasar' | 'biasa' | 'langka' | 'epik' | 'legendaris' | 'mitos';
 
 export type SkinEffectType =
+  // Sudoku Board Skins
   | 'minimal'
   | 'paper-warmth'
   | 'emerald-breeze'
@@ -32,21 +35,37 @@ export type SkinEffectType =
   | 'obsidian-ember'
   | 'nebula-cosmos'
   | 'quantum-holo'
+  // Minesweeper Grid Skins
+  | 'mine-radar'
   | 'matrix-circuit'
+  | 'mine-gold-bunker'
+  | 'plasma-core'
+  // Nonogram Canvas Skins
+  | 'nono-studio'
+  | 'nono-blueprint'
   | 'retro-pixel'
-  | 'plasma-core';
+  | 'nono-holo-prism'
+  // TypeBlaster Ship & Laser Skins
+  | 'type-interceptor'
+  | 'type-emerald-wing'
+  | 'type-solar-phoenix'
+  | 'type-void-phantom';
 
-export interface BoardSkin {
+export interface GameSkin {
   id: string;
+  gameId: PlayableGameId;
   name: string;
   description: string;
   rarity: SkinRarity;
   effectType: SkinEffectType;
   effectLabel: string;
-  /** Preview swatch colors [bg, accent, cell] */
+  /** Preview swatch colors [bg, accent, secondary] */
   previewColors: [string, string, string];
   achievementId: string | null;
 }
+
+/** Alias kept for backwards compatibility */
+export type BoardSkin = GameSkin;
 
 export interface AchievementProgress {
   current: number;
@@ -56,12 +75,23 @@ export interface AchievementProgress {
 
 export interface AchievementDef {
   id: string;
+  gameId: PlayableGameId;
   title: string;
   description: string;
   rarity: Exclude<SkinRarity, 'dasar'>;
   skinRewardId: string;
   evaluate: (stats: PlayerStats) => AchievementProgress;
 }
+
+export type TypingLanguage = 'id' | 'en' | 'mix';
+
+export type TypingDifficulty = 'kadet' | 'pilot' | 'ace';
+
+export const TYPING_DIFFICULTY_ORDER: readonly TypingDifficulty[] = [
+  'kadet',
+  'pilot',
+  'ace',
+] as const;
 
 export interface PlayerStats {
   winsByDifficulty: Record<SudokuDifficulty, number>;
@@ -72,6 +102,10 @@ export interface PlayerStats {
   minesweeperFastestByDifficulty: Record<MinesweeperDifficulty, number | null>;
   nonogramWinsByTier: Record<NonogramSizeTier, number>;
   nonogramSolvedIds: string[];
+  typingWinsByDifficulty: Record<TypingDifficulty, number>;
+  typingBestScore: number;
+  typingBestWpm: number;
+  typingTotalWordsDestroyed: number;
   totalWins: number;
   totalGamesPlayed: number;
   currentWinStreak: number;
@@ -82,7 +116,7 @@ export interface PlayerProgressState {
   stats: PlayerStats;
   unlockedAchievements: string[];
   unlockedSkins: string[];
-  equippedSkinId: string;
+  equippedSkinByGame: Record<PlayableGameId, string>;
 }
 
 export interface SudokuCell {

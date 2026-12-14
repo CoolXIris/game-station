@@ -2,16 +2,18 @@ import { getNewlyUnlockedMinesweeperDifficulty } from '../games/minesweeper/engi
 import { getNewlyUnlockedDifficulty } from '../games/sudoku/engine';
 import type {
   AchievementDef,
-  BoardSkin,
+  GameSkin,
   MinesweeperDifficulty,
   NonogramSizeTier,
+  PlayableGameId,
   PlayerProgressState,
   PlayerStats,
   SudokuDifficulty,
   SudokuSavedGame,
+  TypingDifficulty,
 } from '../types/gameStation';
 import { evaluateAchievements } from './achievements';
-import { getSkinById } from './skins';
+import { DEFAULT_SKIN_BY_GAME, getSkinById } from './skins';
 
 const PROGRESS_STORAGE_KEY = 'gamestation_player_progress_v1';
 const SUDOKU_SAVE_KEY = 'gamestation_sudoku_active_v1';
@@ -62,6 +64,14 @@ export function createInitialStats(): PlayerStats {
       '10x10': 0,
     },
     nonogramSolvedIds: [],
+    typingWinsByDifficulty: {
+      kadet: 0,
+      pilot: 0,
+      ace: 0,
+    },
+    typingBestScore: 0,
+    typingBestWpm: 0,
+    typingTotalWordsDestroyed: 0,
     totalWins: 0,
     totalGamesPlayed: 0,
     currentWinStreak: 0,
@@ -73,8 +83,8 @@ export function createInitialPlayerProgress(): PlayerProgressState {
   return {
     stats: createInitialStats(),
     unlockedAchievements: [],
-    unlockedSkins: ['minimal-studio'],
-    equippedSkinId: 'minimal-studio',
+    unlockedSkins: Object.values(DEFAULT_SKIN_BY_GAME),
+    equippedSkinByGame: { ...DEFAULT_SKIN_BY_GAME },
   };
 }
 
@@ -82,7 +92,9 @@ export function loadPlayerProgress(): PlayerProgressState {
   try {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
     if (!raw) return createInitialPlayerProgress();
-    const parsed = JSON.parse(raw) as Partial<PlayerProgressState>;
+    const parsed = JSON.parse(raw) as Partial<PlayerProgressState> & {
+      equippedSkinId?: string;
+    };
     const base = createInitialPlayerProgress();
 
     const mergedStats: PlayerStats = {
@@ -119,21 +131,62 @@ export function loadPlayerProgress(): PlayerProgressState {
       nonogramSolvedIds: Array.isArray(parsed.stats?.nonogramSolvedIds)
         ? parsed.stats.nonogramSolvedIds
         : [],
+      typingWinsByDifficulty: {
+        ...base.stats.typingWinsByDifficulty,
+        ...(parsed.stats?.typingWinsByDifficulty ?? {}),
+      },
     };
 
     const evaluated = evaluateAchievements(mergedStats, parsed.unlockedAchievements ?? []);
     const unlockedSkins = Array.from(
-      new Set(['minimal-studio', ...(parsed.unlockedSkins ?? []), ...evaluated.allUnlockedSkinIds])
+      new Set([
+        ...Object.values(DEFAULT_SKIN_BY_GAME),
+        ...(parsed.unlockedSkins ?? []),
+        ...evaluated.allUnlockedSkinIds,
+      ])
     );
-    const equippedSkinId = unlockedSkins.includes(parsed.equippedSkinId ?? '')
-      ? (parsed.equippedSkinId as string)
-      : 'minimal-studio';
+
+    const parsedEquipped: Partial<Record<PlayableGameId, string>> =
+      parsed.equippedSkinByGame ?? {};
+    const legacySudokuSkin =
+      parsed.equippedSkinId &&
+      unlockedSkins.includes(parsed.equippedSkinId) &&
+      getSkinById(parsed.equippedSkinId).gameId === 'sudoku'
+        ? parsed.equippedSkinId
+        : DEFAULT_SKIN_BY_GAME.sudoku;
+
+    const equippedSkinByGame: Record<PlayableGameId, string> = {
+      sudoku:
+        parsedEquipped.sudoku &&
+        unlockedSkins.includes(parsedEquipped.sudoku) &&
+        getSkinById(parsedEquipped.sudoku).gameId === 'sudoku'
+          ? parsedEquipped.sudoku
+          : legacySudokuSkin,
+      minesweeper:
+        parsedEquipped.minesweeper &&
+        unlockedSkins.includes(parsedEquipped.minesweeper) &&
+        getSkinById(parsedEquipped.minesweeper).gameId === 'minesweeper'
+          ? parsedEquipped.minesweeper
+          : DEFAULT_SKIN_BY_GAME.minesweeper,
+      nonogram:
+        parsedEquipped.nonogram &&
+        unlockedSkins.includes(parsedEquipped.nonogram) &&
+        getSkinById(parsedEquipped.nonogram).gameId === 'nonogram'
+          ? parsedEquipped.nonogram
+          : DEFAULT_SKIN_BY_GAME.nonogram,
+      'typing-shooter':
+        parsedEquipped['typing-shooter'] &&
+        unlockedSkins.includes(parsedEquipped['typing-shooter']) &&
+        getSkinById(parsedEquipped['typing-shooter']).gameId === 'typing-shooter'
+          ? parsedEquipped['typing-shooter']
+          : DEFAULT_SKIN_BY_GAME['typing-shooter'],
+    };
 
     return {
       stats: mergedStats,
       unlockedAchievements: evaluated.allUnlockedIds,
       unlockedSkins,
-      equippedSkinId,
+      equippedSkinByGame,
     };
   } catch {
     return createInitialPlayerProgress();
@@ -152,20 +205,27 @@ export interface WinOutcome {
   nextState: PlayerProgressState;
   newlyUnlockedDifficulty: SudokuDifficulty | null;
   newlyUnlockedAchievements: AchievementDef[];
-  newlyUnlockedSkins: BoardSkin[];
+  newlyUnlockedSkins: GameSkin[];
 }
 
 export interface MinesweeperWinOutcome {
   nextState: PlayerProgressState;
   newlyUnlockedDifficulty: MinesweeperDifficulty | null;
   newlyUnlockedAchievements: AchievementDef[];
-  newlyUnlockedSkins: BoardSkin[];
+  newlyUnlockedSkins: GameSkin[];
 }
 
 export interface NonogramWinOutcome {
   nextState: PlayerProgressState;
   newlyUnlockedAchievements: AchievementDef[];
-  newlyUnlockedSkins: BoardSkin[];
+  newlyUnlockedSkins: GameSkin[];
+}
+
+export interface TypingOutcome {
+  nextState: PlayerProgressState;
+  newlyUnlockedDifficulty: TypingDifficulty | null;
+  newlyUnlockedAchievements: AchievementDef[];
+  newlyUnlockedSkins: GameSkin[];
 }
 
 function finalizeWinState(
@@ -174,7 +234,7 @@ function finalizeWinState(
 ): {
   nextState: PlayerProgressState;
   newlyUnlockedAchievements: AchievementDef[];
-  newlyUnlockedSkins: BoardSkin[];
+  newlyUnlockedSkins: GameSkin[];
 } {
   const evalResult = evaluateAchievements(nextStats, currentState.unlockedAchievements);
 
@@ -317,6 +377,55 @@ export function recordNonogramWin(
   };
 
   return finalizeWinState(currentState, nextStats);
+}
+
+export function recordTypingRun(
+  currentState: PlayerProgressState,
+  result: {
+    difficulty: TypingDifficulty;
+    won: boolean;
+    score: number;
+    wpm: number;
+    wordsDestroyed: number;
+  }
+): TypingOutcome {
+  const prevStats = currentState.stats;
+  const nextWinStreak = result.won ? prevStats.currentWinStreak + 1 : 0;
+  const wasPilotLocked = prevStats.typingWinsByDifficulty.kadet === 0;
+  const wasAceLocked = prevStats.typingWinsByDifficulty.pilot === 0;
+
+  const nextTypingWins = {
+    ...prevStats.typingWinsByDifficulty,
+    ...(result.won
+      ? { [result.difficulty]: prevStats.typingWinsByDifficulty[result.difficulty] + 1 }
+      : {}),
+  };
+
+  let newlyUnlockedDifficulty: TypingDifficulty | null = null;
+  if (wasPilotLocked && nextTypingWins.kadet >= 1) {
+    newlyUnlockedDifficulty = 'pilot';
+  } else if (wasAceLocked && nextTypingWins.pilot >= 1) {
+    newlyUnlockedDifficulty = 'ace';
+  }
+
+  const nextStats: PlayerStats = {
+    ...prevStats,
+    typingWinsByDifficulty: nextTypingWins,
+    typingBestScore: Math.max(prevStats.typingBestScore, result.score),
+    typingBestWpm: Math.max(prevStats.typingBestWpm, result.wpm),
+    typingTotalWordsDestroyed:
+      prevStats.typingTotalWordsDestroyed + result.wordsDestroyed,
+    totalWins: prevStats.totalWins + (result.won ? 1 : 0),
+    totalGamesPlayed: prevStats.totalGamesPlayed + 1,
+    currentWinStreak: nextWinStreak,
+    bestWinStreak: Math.max(prevStats.bestWinStreak, nextWinStreak),
+  };
+
+  const finalized = finalizeWinState(currentState, nextStats);
+  return {
+    ...finalized,
+    newlyUnlockedDifficulty,
+  };
 }
 
 export function recordSudokuLoss(currentState: PlayerProgressState): PlayerProgressState {

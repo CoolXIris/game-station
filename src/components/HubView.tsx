@@ -2,14 +2,18 @@ import { ArrowRight, CheckCircle2, Lock, Play, Sparkles, Trophy } from 'lucide-r
 import { GAME_HUB_ENTRIES } from '../games/registry';
 import { DIFFICULTY_CONFIG, isDifficultyUnlocked } from '../games/sudoku/engine';
 import { ACHIEVEMENTS } from '../systems/achievements';
-import { BOARD_SKINS } from '../systems/skins';
-import type { PlayerProgressState, SudokuSavedGame } from '../types/gameStation';
+import { GAME_SKINS } from '../systems/skins';
+import type {
+  PlayableGameId,
+  PlayerProgressState,
+  SudokuSavedGame,
+} from '../types/gameStation';
 import { DIFFICULTY_ORDER } from '../types/gameStation';
 
 interface HubViewProps {
   progress: PlayerProgressState;
   savedGame: SudokuSavedGame | null;
-  onPlayGame: (gameId: 'sudoku' | 'minesweeper' | 'nonogram', resumeSaved?: boolean) => void;
+  onPlayGame: (gameId: PlayableGameId, resumeSaved?: boolean) => void;
   onOpenAchievements: () => void;
   onOpenSkins: () => void;
 }
@@ -33,12 +37,12 @@ export function HubView({
             Selamat Datang di Game Station
           </span>
           <h1 className="hero-title">
-            Mainkan Game Klasik, Buka Tingkat Kesulitan & Koleksi Skin Epik
+            Mainkan Game Favorit, Buka Tantangan & Koleksi Skin Khusus
           </h1>
           <p className="hero-desc">
-            Mulai petualanganmu di <strong>Sudoku Master</strong>. Selesaikan tingkat{' '}
-            <em>Mudah</em> untuk membuka <em>Sedang</em>, lalu terus mendaki hingga{' '}
-            <em>Master</em>. Raih berbagai achievement untuk membuka skin papan dengan efek visual yang semakin memukau!
+            Jelajahi Sudoku, Minesweeper, Nonogram, dan TypeBlaster Cyber. Raih achievement
+            di setiap game untuk membuka skin unik yang hanya dapat digunakan di game
+            tersebut.
           </p>
 
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -75,7 +79,7 @@ export function HubView({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
             <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#e2e8f0' }}>
-              Progresi Level Sudoku
+            Progresi Level Sudoku
             </span>
             <span style={{ fontSize: '0.76rem', color: '#94a3b8' }}>
               Buka bertahap
@@ -137,9 +141,9 @@ export function HubView({
               onClick={onOpenSkins}
               style={{ padding: '0.6rem', borderRadius: 10, background: 'rgba(15, 23, 42, 0.7)', cursor: 'pointer' }}
             >
-              <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Skin Papan</div>
+              <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Skin Game</div>
               <div className="mono" style={{ fontSize: '1.15rem', fontWeight: 700, color: '#c084fc' }}>
-                {progress.unlockedSkins.length}/{BOARD_SKINS.length}
+                {progress.unlockedSkins.length}/{GAME_SKINS.length}
               </div>
             </div>
           </div>
@@ -156,7 +160,14 @@ export function HubView({
 
       <section className="hub-grid">
         {GAME_HUB_ENTRIES.map((game) => {
-          const playable = game.status === 'playable';
+          const playableGameId =
+            game.id === 'sudoku' ||
+            game.id === 'minesweeper' ||
+            game.id === 'nonogram' ||
+            game.id === 'typing-shooter'
+              ? game.id
+              : null;
+          const playable = game.status === 'playable' && playableGameId !== null;
           return (
             <article key={game.id} className={`glass-card game-card ${playable ? 'playable' : ''}`}>
               <div>
@@ -189,16 +200,9 @@ export function HubView({
                 <button
                   className="btn-primary"
                   style={{ width: '100%' }}
-                  onClick={() =>
-                    onPlayGame(
-                      game.id === 'minesweeper'
-                        ? 'minesweeper'
-                        : game.id === 'nonogram'
-                          ? 'nonogram'
-                          : 'sudoku',
-                      false
-                    )
-                  }
+                  onClick={() => {
+                    if (playableGameId) onPlayGame(playableGameId, false);
+                  }}
                 >
                   <span>Mainkan Sekarang</span>
                   <ArrowRight size={16} />

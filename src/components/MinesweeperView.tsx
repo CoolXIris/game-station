@@ -22,12 +22,14 @@ import {
 } from '../games/minesweeper/engine';
 import type { MinesweeperWinOutcome } from '../systems/progressStorage';
 import { getSkinById, RARITY_META } from '../systems/skins';
+import { playGameSound } from '../systems/soundEffects';
 import type {
   MinesweeperCell,
   MinesweeperDifficulty,
   PlayerProgressState,
 } from '../types/gameStation';
 import { MINESWEEPER_ORDER } from '../types/gameStation';
+import { SkinEffectCanvas } from './SkinEffectCanvas';
 
 interface MinesweeperViewProps {
   progress: PlayerProgressState;
@@ -76,6 +78,7 @@ export function MinesweeperView({
   const [winOutcome, setWinOutcome] = useState<MinesweeperWinOutcome | null>(null);
 
   const config = MINESWEEPER_CONFIGS[difficulty];
+  const activeSkin = getSkinById(progress.equippedSkinByGame.minesweeper);
 
   useEffect(() => {
     if (status !== 'playing') return;
@@ -86,6 +89,7 @@ export function MinesweeperView({
   }, [status]);
 
   const startNewGame = useCallback((diff: MinesweeperDifficulty) => {
+    playGameSound('start', activeSkin.id);
     const cfg = MINESWEEPER_CONFIGS[diff];
     setDifficulty(diff);
     setBoard(createEmptyMinesweeperBoard(cfg.rows, cfg.cols));
@@ -93,7 +97,7 @@ export function MinesweeperView({
     setStatus('idle');
     setElapsedSeconds(0);
     setWinOutcome(null);
-  }, []);
+  }, [activeSkin.id]);
 
   const handleCellClick = useCallback(
     (row: number, col: number) => {
@@ -101,6 +105,7 @@ export function MinesweeperView({
 
       if (flagMode) {
         if (!minesPlaced) return;
+        if (!board[row][col].isRevealed) playGameSound('flag', activeSkin.id);
         setBoard((prev) => toggleMinesweeperFlag(prev, row, col));
         return;
       }
@@ -122,15 +127,20 @@ export function MinesweeperView({
       setBoard(result.nextBoard);
 
       if (result.hitMine) {
+        playGameSound('damage', activeSkin.id);
+        playGameSound('lose', activeSkin.id);
         setStatus('lost');
         onGameLost();
       } else if (result.won) {
+        playGameSound('win', activeSkin.id);
         setStatus('won');
         const outcome = onGameWon({
           difficulty,
           durationSeconds: elapsedSeconds,
         });
         setWinOutcome(outcome);
+      } else {
+        playGameSound('reveal', activeSkin.id);
       }
     },
     [
@@ -143,6 +153,7 @@ export function MinesweeperView({
       elapsedSeconds,
       onGameLost,
       onGameWon,
+      activeSkin.id,
     ]
   );
 
@@ -150,9 +161,10 @@ export function MinesweeperView({
     (e: React.MouseEvent, row: number, col: number) => {
       e.preventDefault();
       if (status === 'won' || status === 'lost' || !minesPlaced) return;
+      if (!board[row][col].isRevealed) playGameSound('flag', activeSkin.id);
       setBoard((prev) => toggleMinesweeperFlag(prev, row, col));
     },
-    [status, minesPlaced]
+    [status, minesPlaced, board, activeSkin.id]
   );
 
   const flagsCount = countMinesweeperFlags(board);
@@ -259,7 +271,8 @@ export function MinesweeperView({
         </div>
 
         {/* Cyber Grid */}
-        <div className="cyber-mine-shell">
+        <div className={`cyber-mine-shell mine-skin-${activeSkin.effectType}`}>
+          <SkinEffectCanvas effectType={activeSkin.effectType} />
           <div
             className="cyber-mine-grid"
             style={{
@@ -373,7 +386,7 @@ export function MinesweeperView({
                 {winOutcome.newlyUnlockedAchievements.map((ach) => {
                   const skin = getSkinById(ach.skinRewardId);
                   const rarity = RARITY_META[skin.rarity];
-                  const equipped = progress.equippedSkinId === skin.id;
+                  const equipped = progress.equippedSkinByGame[skin.gameId] === skin.id;
                   return (
                     <div
                       key={ach.id}

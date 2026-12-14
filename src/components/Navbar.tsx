@@ -1,8 +1,10 @@
-import { Bomb, Gamepad2, Grid3X3, Palette, Shapes, Sparkles, Trophy } from 'lucide-react';
+import { Bomb, Gamepad2, Grid3X3, Palette, Shapes, Sparkles, Trophy, Volume2, VolumeX, Zap } from 'lucide-react';
+import { useState } from 'react';
 import { getSkinById, RARITY_META } from '../systems/skins';
-import type { PlayerProgressState } from '../types/gameStation';
+import { isSoundEnabled, playGameSound, setSoundEnabled } from '../systems/soundEffects';
+import type { PlayableGameId, PlayerProgressState } from '../types/gameStation';
 
-export type ActiveTab = 'hub' | 'sudoku' | 'minesweeper' | 'nonogram' | 'achievements' | 'skins';
+export type ActiveTab = PlayableGameId | 'hub' | 'achievements' | 'skins';
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -11,8 +13,23 @@ interface NavbarProps {
 }
 
 export function Navbar({ activeTab, onChangeTab, progress }: NavbarProps) {
-  const activeSkin = getSkinById(progress.equippedSkinId);
+  const [soundOn, setSoundOn] = useState(isSoundEnabled);
+  const activeGameId: PlayableGameId =
+    activeTab === 'sudoku' ||
+    activeTab === 'minesweeper' ||
+    activeTab === 'nonogram' ||
+    activeTab === 'typing-shooter'
+      ? activeTab
+      : 'sudoku';
+  const activeSkin = getSkinById(progress.equippedSkinByGame[activeGameId]);
   const rarity = RARITY_META[activeSkin.rarity];
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    setSoundOn(next);
+    if (next) playGameSound('ui');
+  };
 
   return (
     <header className="navbar">
@@ -57,6 +74,13 @@ export function Navbar({ activeTab, onChangeTab, progress }: NavbarProps) {
             <span>Nonogram</span>
           </button>
           <button
+            className={`nav-tab ${activeTab === 'typing-shooter' ? 'active' : ''}`}
+            onClick={() => onChangeTab('typing-shooter')}
+          >
+            <Zap size={16} />
+            <span>TypeBlaster</span>
+          </button>
+          <button
             className={`nav-tab ${activeTab === 'achievements' ? 'active' : ''}`}
             onClick={() => onChangeTab('achievements')}
           >
@@ -72,25 +96,37 @@ export function Navbar({ activeTab, onChangeTab, progress }: NavbarProps) {
           </button>
         </nav>
 
-        <div className="nav-pill">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#f8fafc', fontWeight: 700 }}>
-            <Trophy size={14} color="#fbbf24" />
-            {progress.stats.totalWins} Menang
-          </span>
-          <span style={{ opacity: 0.3 }}>•</span>
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              color: rarity.color,
-              fontWeight: 600,
-            }}
-            title={`Skin Aktif: ${activeSkin.name}`}
+        <div className="nav-tools">
+          <div className="nav-pill">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#f8fafc', fontWeight: 700 }}>
+              <Trophy size={14} color="#fbbf24" />
+              {progress.stats.totalWins} Menang
+            </span>
+            <span style={{ opacity: 0.3 }}>•</span>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                color: rarity.color,
+                fontWeight: 600,
+              }}
+              title={`Skin Aktif: ${activeSkin.name}`}
+            >
+              <Sparkles size={14} />
+              {activeSkin.name}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="sound-toggle"
+            aria-label={soundOn ? 'Matikan efek suara' : 'Aktifkan efek suara'}
+            aria-pressed={soundOn}
+            title={soundOn ? 'Efek suara aktif' : 'Efek suara nonaktif'}
+            onClick={toggleSound}
           >
-            <Sparkles size={14} />
-            {activeSkin.name}
-          </span>
+            {soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
+          </button>
         </div>
       </div>
     </header>

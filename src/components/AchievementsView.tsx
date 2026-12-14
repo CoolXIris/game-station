@@ -1,23 +1,24 @@
 import { CheckCircle2, Lock, Palette, Sparkles, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { ACHIEVEMENTS } from '../systems/achievements';
-import { getSkinById, RARITY_META } from '../systems/skins';
-import type { PlayerProgressState } from '../types/gameStation';
+import { GAME_LABELS, getSkinById, RARITY_META } from '../systems/skins';
+import type { PlayableGameId, PlayerProgressState } from '../types/gameStation';
 
 interface AchievementsViewProps {
   progress: PlayerProgressState;
   onEquipSkin: (skinId: string) => void;
-  onPlaySudoku: () => void;
+  onPlayGame: (gameId: PlayableGameId) => void;
 }
 
 export function AchievementsView({
   progress,
   onEquipSkin,
-  onPlaySudoku,
+  onPlayGame,
 }: AchievementsViewProps) {
   const [filter, setFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
+  const [gameFilter, setGameFilter] = useState<'all' | PlayableGameId>('all');
 
-  const enriched = ACHIEVEMENTS.map((ach) => {
+  const allAchievements = ACHIEVEMENTS.map((ach) => {
     const evalRes = ach.evaluate(progress.stats);
     const unlocked = progress.unlockedAchievements.includes(ach.id) || evalRes.unlocked;
     const rewardSkin = getSkinById(ach.skinRewardId);
@@ -29,6 +30,11 @@ export function AchievementsView({
       rewardSkin,
     };
   });
+  const enriched = allAchievements.filter(
+    ({ ach }) => gameFilter === 'all' || ach.gameId === gameFilter
+  );
+  const selectedGame: PlayableGameId =
+    gameFilter === 'all' ? 'sudoku' : gameFilter;
 
   const filtered = enriched.filter((item) => {
     if (filter === 'unlocked') return item.unlocked;
@@ -37,6 +43,7 @@ export function AchievementsView({
   });
 
   const unlockedCount = enriched.filter((i) => i.unlocked).length;
+  const totalUnlockedCount = allAchievements.filter((i) => i.unlocked).length;
 
   return (
     <div>
@@ -58,7 +65,7 @@ export function AchievementsView({
             Pencapaian & Hadiah Skin
           </h1>
           <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem' }}>
-            Selesaikan berbagai tantangan Sudoku. Semakin sulit pencapaiannya, semakin spektakuler efek skin papan yang terbuka!
+            Selesaikan tantangan di setiap game untuk membuka achievement dan skin khusus game tersebut.
           </p>
         </div>
 
@@ -75,12 +82,33 @@ export function AchievementsView({
               fontSize: '0.88rem',
             }}
           >
-            {unlockedCount} / {ACHIEVEMENTS.length} Terbuka
+            {totalUnlockedCount} / {ACHIEVEMENTS.length} Terbuka
           </span>
-          <button className="btn-primary" onClick={onPlaySudoku}>
-            Main Sudoku
+          <button className="btn-primary" onClick={() => onPlayGame(selectedGame)}>
+            Main {GAME_LABELS[selectedGame]}
           </button>
         </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.8rem', flexWrap: 'wrap' }}>
+        {(
+          [
+            { id: 'all', label: 'Semua Game' },
+            { id: 'sudoku', label: GAME_LABELS.sudoku },
+            { id: 'minesweeper', label: GAME_LABELS.minesweeper },
+            { id: 'nonogram', label: GAME_LABELS.nonogram },
+            { id: 'typing-shooter', label: GAME_LABELS['typing-shooter'] },
+          ] as const
+        ).map((game) => (
+          <button
+            key={game.id}
+            className={gameFilter === game.id ? 'btn-primary' : 'btn-secondary'}
+            style={{ padding: '0.42rem 0.8rem', fontSize: '0.8rem' }}
+            onClick={() => setGameFilter(game.id)}
+          >
+            {game.label}
+          </button>
+        ))}
       </div>
 
       {/* Filter Pills */}
@@ -107,7 +135,8 @@ export function AchievementsView({
         {filtered.map(({ ach, current, target, unlocked, rewardSkin }) => {
           const rarity = RARITY_META[ach.rarity];
           const pct = Math.round((current / target) * 100);
-          const isEquipped = progress.equippedSkinId === rewardSkin.id;
+          const isEquipped =
+            progress.equippedSkinByGame[rewardSkin.gameId] === rewardSkin.id;
 
           return (
             <article
@@ -157,6 +186,9 @@ export function AchievementsView({
                 <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.08rem', fontWeight: 800 }}>
                   {ach.title}
                 </h3>
+                <div style={{ fontSize: '0.72rem', color: rarity.color, fontWeight: 700, marginBottom: '0.35rem' }}>
+                  {GAME_LABELS[ach.gameId]}
+                </div>
                 <p style={{ margin: '0 0 0.85rem', fontSize: '0.85rem', color: '#94a3b8', lineHeight: 1.5 }}>
                   {ach.description}
                 </p>

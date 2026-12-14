@@ -6,7 +6,7 @@ export const GAME_HUB_ENTRIES: GameHubEntry[] = [
     title: 'Sudoku Master',
     tagline: 'Logika Angka 9×9 • 5 Tingkat Kesulitan',
     description:
-      'Taklukkan papan Sudoku dari level Mudah hingga Master secara bertahap, selesaikan tantangan achievement, dan buka berbagai skin papan berefek visual memukau.',
+      'Taklukkan papan Sudoku dari level Mudah hingga Master secara bertahap, selesaikan tantangan achievement, dan buka tema papan khusus Sudoku.',
     status: 'playable',
     badge: 'Tersedia Sekarang',
     accentGradient: 'linear-gradient(135deg, #6366f1 0%, #06b6d4 100%)',
@@ -40,5 +40,15 @@ export const GAME_HUB_ENTRIES: GameHubEntry[] = [
     status: 'playable',
     badge: 'Tersedia Sekarang',
     accentGradient: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
+  },
+  {
+    id: 'typing-shooter',
+    title: 'TypeBlaster Cyber',
+    tagline: 'Shooter Typing • Kata Bahasa Indonesia & Inggris',
+    description:
+      'Ketik kata pada kapal musuh untuk menembakkan laser, bertahan dari gelombang serangan, dan buka skin pesawat khusus TypeBlaster.',
+    status: 'playable',
+    badge: 'Terbaru',
+    accentGradient: 'linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%)',
   },
 ];
