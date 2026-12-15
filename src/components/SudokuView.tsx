@@ -40,6 +40,7 @@ import type {
 } from '../types/gameStation';
 import { DIFFICULTY_ORDER } from '../types/gameStation';
 import { SkinEffectCanvas } from './SkinEffectCanvas';
+import { SkinAudioTrack } from './SkinAudioTrack';
 
 interface SudokuViewProps {
   progress: PlayerProgressState;
@@ -168,7 +169,6 @@ export function SudokuView({
     }
 
     setFlashCells(cells);
-    setBurstTick((t) => t + 1);
     if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
     flashTimerRef.current = window.setTimeout(() => setFlashCells(new Set()), 650);
   }, []);
@@ -248,10 +248,19 @@ export function SudokuView({
 
       const cellKey = `${row}-${col}`;
       setJustPlacedKey(cellKey);
+      setBurstTick((tick) => tick + 1);
       triggerUnitFlash(row, col, nextBoard, game.solution);
 
       const solved = isBoardSolved(nextBoard, game.solution);
-      playGameSound(solved ? 'win' : 'success', activeSkin.id);
+      const completedUnit = getCompletedUnitsForCell(nextBoard, game.solution, row, col);
+      playGameSound(
+        solved
+          ? 'win'
+          : completedUnit.rowDone || completedUnit.colDone || completedUnit.boxDone
+            ? 'unit'
+            : 'success',
+        activeSkin.id
+      );
       setGame((prev) => ({
         ...prev,
         board: nextBoard,
@@ -260,7 +269,6 @@ export function SudokuView({
       }));
 
       if (solved) {
-        setBurstTick((t) => t + 2);
         const outcome = onGameWon({
           difficulty: game.difficulty,
           durationSeconds: game.elapsedSeconds,
@@ -336,6 +344,7 @@ export function SudokuView({
     const solved = isBoardSolved(nextBoard, game.solution);
 
     setJustPlacedKey(`${row}-${col}`);
+    setBurstTick((tick) => tick + 1);
     triggerUnitFlash(row, col, nextBoard, game.solution);
 
     setGame((prev) => ({
@@ -347,7 +356,6 @@ export function SudokuView({
     }));
 
     if (solved) {
-      setBurstTick((t) => t + 2);
       playGameSound('win', activeSkin.id);
       const outcome = onGameWon({
         difficulty: game.difficulty,
@@ -407,6 +415,7 @@ export function SudokuView({
 
   return (
     <div>
+      <SkinAudioTrack skinId={activeSkin.id} active={game.status === 'playing' && !paused} />
       {/* 5-Tier Sequential Difficulty Selector */}
       <div className="difficulty-bar" role="group" aria-label="Pilih Tingkat Kesulitan">
         {DIFFICULTY_ORDER.map((diff) => {
@@ -520,7 +529,12 @@ export function SudokuView({
 
           {/* Board Shell with Equipped Visual Skin */}
           <div className={`sudoku-board-shell skin-${activeSkin.effectType}`}>
-            <SkinEffectCanvas effectType={activeSkin.effectType} burstTick={burstTick} />
+            <SkinEffectCanvas
+              effectType={activeSkin.effectType}
+              burstTick={burstTick}
+              layer={3}
+              opacity={0.68}
+            />
 
             {paused ? (
               <div

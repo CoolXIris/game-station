@@ -28,6 +28,8 @@ import type {
   NonogramSizeTier,
   PlayerProgressState,
 } from '../types/gameStation';
+import { SkinEffectCanvas } from './SkinEffectCanvas';
+import { SkinAudioTrack } from './SkinAudioTrack';
 
 interface NonogramViewProps {
   progress: PlayerProgressState;
@@ -223,6 +225,7 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
 
   return (
     <div>
+      <SkinAudioTrack skinId={activeSkin.id} active={status === 'playing'} />
       {/* Size Tier Selector */}
       <div
         className="difficulty-bar"
@@ -290,6 +293,7 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
 
           {/* Clue + Pixel Grid */}
           <div className={`nonogram-board-frame nonogram-skin-${activeSkin.effectType}`}>
+            <SkinEffectCanvas effectType={activeSkin.effectType} layer={3} opacity={0.46} />
             <div
               className="nonogram-matrix"
               style={{

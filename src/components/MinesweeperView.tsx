@@ -30,6 +30,7 @@ import type {
 } from '../types/gameStation';
 import { MINESWEEPER_ORDER } from '../types/gameStation';
 import { SkinEffectCanvas } from './SkinEffectCanvas';
+import { SkinAudioTrack } from './SkinAudioTrack';
 
 interface MinesweeperViewProps {
   progress: PlayerProgressState;
@@ -172,6 +173,7 @@ export function MinesweeperView({
 
   return (
     <div>
+      <SkinAudioTrack skinId={activeSkin.id} active={status === 'playing'} />
       {/* Difficulty Bar */}
       <div
         className="difficulty-bar"
@@ -272,7 +274,7 @@ export function MinesweeperView({
 
         {/* Cyber Grid */}
         <div className={`cyber-mine-shell mine-skin-${activeSkin.effectType}`}>
-          <SkinEffectCanvas effectType={activeSkin.effectType} />
+          <SkinEffectCanvas effectType={activeSkin.effectType} layer={3} opacity={0.46} />
           <div
             className="cyber-mine-grid"
             style={{

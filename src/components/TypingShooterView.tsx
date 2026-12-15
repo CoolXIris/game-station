@@ -35,6 +35,8 @@ import type {
   TypingLanguage,
 } from '../types/gameStation';
 import { TYPING_DIFFICULTY_ORDER } from '../types/gameStation';
+import { SkinEffectCanvas } from './SkinEffectCanvas';
+import { SkinAudioTrack } from './SkinAudioTrack';
 
 interface TypingShooterViewProps {
   progress: PlayerProgressState;
@@ -760,6 +762,7 @@ export function TypingShooterView({
 
   return (
     <div>
+      <SkinAudioTrack skinId={activeSkin.id} active={status === 'playing'} />
       {/* Difficulty Tier Bar */}
       <div
         className="difficulty-bar typing-difficulty-bar"
@@ -879,6 +882,7 @@ export function TypingShooterView({
             className={`typing-arena-box typing-skin-${activeSkin.effectType}`}
             onClick={() => mobileInputRef.current?.focus()}
           >
+            <SkinEffectCanvas effectType={activeSkin.effectType} layer={2} opacity={0.32} />
             <canvas
               ref={canvasRef}
               width={ARENA_W}

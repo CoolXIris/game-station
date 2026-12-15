@@ -20,22 +20,20 @@ const MINI_PREVIEW_CELLS = [
 const NONOGRAM_PREVIEW = [1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1];
 
 function SkinPreview({ skin }: { skin: GameSkin }) {
-  const [background, accent, secondary] = skin.previewColors;
+  const accent = skin.previewColors[1];
+  const secondary = skin.previewColors[2];
   const frameStyle: React.CSSProperties = {
     height: 132,
     marginBottom: '0.85rem',
     padding: 12,
     borderRadius: 14,
-    border: `1px solid ${accent}88`,
-    background: `radial-gradient(circle at 50% 30%, ${secondary}, ${background} 78%)`,
-    boxShadow: `0 8px 26px ${accent}22`,
     overflow: 'hidden',
   };
 
   if (skin.gameId === 'sudoku') {
     return (
       <div className={`sudoku-board-shell skin-${skin.effectType}`} style={frameStyle}>
-        <SkinEffectCanvas effectType={skin.effectType} />
+        <SkinEffectCanvas effectType={skin.effectType} layer={3} opacity={0.56} />
         <div
           className="sudoku-grid"
           style={{
@@ -69,22 +67,26 @@ function SkinPreview({ skin }: { skin: GameSkin }) {
 
   if (skin.gameId === 'minesweeper') {
     return (
-      <div style={{ ...frameStyle, display: 'grid', placeItems: 'center' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 28px)', gap: 4 }}>
+      <div className={`cyber-mine-shell mine-skin-${skin.effectType}`} style={{ ...frameStyle, display: 'grid', placeItems: 'center' }}>
+        <SkinEffectCanvas effectType={skin.effectType} layer={3} opacity={0.4} />
+        <div
+          className="cyber-mine-grid"
+          style={{
+            width: 'max-content',
+            aspectRatio: 'auto',
+            gridTemplateColumns: 'repeat(5, 28px)',
+            gridAutoRows: '24px',
+            gap: 4,
+          }}
+        >
           {[1, 0, 2, 0, 1, 0, 3, 0, 2, 0, 1, 0, 1, 0, 2].map((cell, index) => (
             <div
               key={index}
+              className={`mine-cell ${cell ? 'revealed' : 'covered'}`}
               style={{
-                width: 28,
-                height: 24,
-                borderRadius: 4,
-                display: 'grid',
-                placeItems: 'center',
                 color: accent,
                 fontSize: 11,
                 fontWeight: 800,
-                background: cell ? `${accent}30` : `${secondary}80`,
-                border: `1px solid ${accent}55`,
               }}
             >
               {cell || ''}
@@ -97,18 +99,23 @@ function SkinPreview({ skin }: { skin: GameSkin }) {
 
   if (skin.gameId === 'nonogram') {
     return (
-      <div style={{ ...frameStyle, display: 'grid', placeItems: 'center' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 18px)', gap: 3 }}>
+      <div className={`nonogram-board-frame nonogram-skin-${skin.effectType}`} style={{ ...frameStyle, display: 'grid', placeItems: 'center' }}>
+        <SkinEffectCanvas effectType={skin.effectType} layer={3} opacity={0.4} />
+        <div
+          className="nonogram-grid"
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            width: 90,
+            aspectRatio: '1 / 1',
+            gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+            '--pixel-color': accent,
+          } as React.CSSProperties}
+        >
           {NONOGRAM_PREVIEW.map((filled, index) => (
             <div
               key={index}
-              style={{
-                width: 18,
-                height: 18,
-                borderRadius: 2,
-                background: filled ? accent : `${secondary}80`,
-                border: `1px solid ${accent}55`,
-              }}
+              className={`nonogram-cell ${filled ? 'filled' : ''}`}
             />
           ))}
         </div>
@@ -117,13 +124,17 @@ function SkinPreview({ skin }: { skin: GameSkin }) {
   }
 
   return (
-    <div style={{ ...frameStyle, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
-      <div style={{ display: 'grid', justifyItems: 'center', gap: 6, color: accent }}>
+    <div
+      className={`typing-arena-box typing-skin-${skin.effectType}`}
+      style={{ ...frameStyle, aspectRatio: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24 }}
+    >
+      <SkinEffectCanvas effectType={skin.effectType} layer={2} opacity={0.28} />
+      <div style={{ position: 'relative', zIndex: 1, display: 'grid', justifyItems: 'center', gap: 6, color: accent }}>
         <Crosshair size={24} />
         <span className="mono" style={{ fontSize: 10 }}>LASER</span>
       </div>
-      <div style={{ fontSize: 35, color: accent, textShadow: `0 0 16px ${accent}` }}>▲</div>
-      <div style={{ display: 'grid', justifyItems: 'center', gap: 6, color: '#f8fafc' }}>
+      <div style={{ position: 'relative', zIndex: 1, fontSize: 35, color: accent, textShadow: `0 0 16px ${accent}` }}>▲</div>
+      <div style={{ position: 'relative', zIndex: 1, display: 'grid', justifyItems: 'center', gap: 6, color: '#f8fafc' }}>
         <span className="mono" style={{ fontSize: 12, color: accent }}>CYBER</span>
         <span className="mono" style={{ fontSize: 10, color: secondary }}>WORD TARGET</span>
       </div>
@@ -162,7 +173,7 @@ export function SkinsGalleryView({
             Koleksi Skin Per Game
           </h1>
           <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem' }}>
-            Setiap game memiliki koleksi skin dan efek visualnya sendiri. Skin hanya dapat dipasang pada game asalnya.
+            Setiap skin memiliki animasi idle, efek interaksi visual, dan suara tematik. Skin Legendaris dan Mitos juga membawa ambience musik orisinal saat bermain. Skin hanya dapat dipasang pada game asalnya.
           </p>
         </div>
 

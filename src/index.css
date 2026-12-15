@@ -1220,7 +1220,167 @@ button {
   }
 }
 
+.mine-cell.flagged {
+  animation: mineFlagLock 0.32s cubic-bezier(0.18, 0.72, 0.3, 1);
+}
+
+.mine-cell.revealed {
+  animation: mineRevealPulse 0.38s ease-out;
+}
+
+.mine-skin-mine-radar .mine-cell.covered:hover {
+  animation: radarHover 1.4s ease-in-out infinite;
+}
+
+.mine-skin-matrix-circuit .mine-cell.revealed {
+  animation: matrixDecode 0.32s steps(3, end);
+}
+
+.mine-skin-mine-gold-bunker .mine-cell.revealed {
+  animation: bunkerUnlock 0.44s ease-out;
+}
+
+.mine-skin-plasma-core .mine-cell.revealed {
+  animation: plasmaDischarge 0.5s ease-out;
+}
+
+.nonogram-skin-nono-studio .nonogram-cell.filled {
+  animation: pixelPlace 0.2s steps(2, end);
+}
+
+.nonogram-skin-nono-blueprint .nonogram-cell.filled {
+  animation: blueprintTrace 0.36s ease-out;
+}
+
+.nonogram-skin-retro-pixel .nonogram-cell.filled {
+  animation: arcadePixel 0.24s steps(2, end);
+}
+
+.nonogram-skin-nono-holo-prism .nonogram-cell.filled {
+  animation: holoPixel 0.58s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.nonogram-skin-nono-holo-prism .nonogram-cell.crossed {
+  animation: holoCross 0.4s ease-out;
+}
+
+.typing-arena-canvas {
+  position: relative;
+  z-index: 1;
+}
+
+.typing-skin-type-interceptor {
+  animation: interceptorIdle 5s ease-in-out infinite;
+}
+
+.typing-skin-type-emerald-wing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgba(52, 211, 153, 0.13) 50%, transparent 62%);
+  animation: ionWind 3.2s ease-in-out infinite;
+}
+
+.typing-skin-type-solar-phoenix {
+  background-image: radial-gradient(ellipse at 50% 110%, rgba(249, 115, 22, 0.2), transparent 58%);
+}
+
+.typing-skin-type-void-phantom {
+  animation: phantomGravity 4s ease-in-out infinite;
+}
+
+@keyframes mineFlagLock {
+  0% { transform: scale(0.82) rotate(-8deg); filter: brightness(1.8); }
+  70% { transform: scale(1.12) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); filter: brightness(1); }
+}
+
+@keyframes mineRevealPulse {
+  0% { transform: scale(0.84); filter: brightness(1.8); }
+  65% { transform: scale(1.04); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes radarHover {
+  0%, 100% { box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.5), 0 0 4px rgba(52, 211, 153, 0.16); }
+  50% { box-shadow: inset 0 0 0 1px rgba(167, 243, 208, 0.85), 0 0 12px rgba(52, 211, 153, 0.5); }
+}
+
+@keyframes matrixDecode {
+  0% { transform: translateY(-2px); filter: brightness(2.1); }
+  50% { filter: hue-rotate(70deg) brightness(0.75); }
+  100% { transform: translateY(0); filter: none; }
+}
+
+@keyframes bunkerUnlock {
+  0% { box-shadow: inset 0 0 0 2px #fef08a, 0 0 18px #eab308; }
+  100% { box-shadow: inset 0 0 0 0 transparent, 0 0 0 transparent; }
+}
+
+@keyframes plasmaDischarge {
+  0% { box-shadow: inset 0 0 16px #fff, 0 0 22px #38bdf8; filter: brightness(1.8); }
+  100% { box-shadow: inset 0 0 0 transparent, 0 0 0 transparent; filter: brightness(1); }
+}
+
+@keyframes pixelPlace {
+  0% { transform: scale(0.72); filter: brightness(1.8); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes blueprintTrace {
+  0% { box-shadow: inset 0 0 0 2px #e0f2fe, 0 0 14px #38bdf8; clip-path: inset(0 100% 0 0); }
+  100% { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); clip-path: inset(0); }
+}
+
+@keyframes arcadePixel {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(2.4) saturate(1.8); }
+}
+
+@keyframes holoPixel {
+  0% { transform: scale(0.62) rotate(-12deg); filter: hue-rotate(0deg) brightness(2); box-shadow: 0 0 20px #2dd4bf; }
+  65% { transform: scale(1.08) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); filter: hue-rotate(180deg) brightness(1); box-shadow: 0 0 0 transparent; }
+}
+
+@keyframes holoCross {
+  0% { color: #fff; transform: scale(1.5); text-shadow: 0 0 12px #a855f7; }
+  100% { color: #94a3b8; transform: scale(1); text-shadow: none; }
+}
+
+@keyframes interceptorIdle {
+  0%, 100% { box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.05); }
+  50% { box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.12); }
+}
+
+@keyframes ionWind {
+  0%, 100% { transform: translateX(-36%); opacity: 0.4; }
+  50% { transform: translateX(36%); opacity: 1; }
+}
+
+@keyframes phantomGravity {
+  0%, 100% { box-shadow: 0 0 32px rgba(192, 132, 252, 0.26), 0 0 58px rgba(244, 63, 94, 0.14); }
+  50% { box-shadow: 0 0 48px rgba(56, 189, 248, 0.42), 0 0 82px rgba(244, 63, 94, 0.28); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .cyber-mine-shell,
+  .cyber-mine-shell *,
+  .cyber-mine-shell *::before,
+  .cyber-mine-shell *::after,
+  .nonogram-board-frame,
+  .nonogram-board-frame *,
+  .nonogram-board-frame *::before,
+  .nonogram-board-frame *::after,
+  .typing-arena-box,
+  .typing-arena-box::before,
+  .typing-arena-box::after,
+  .typing-arena-canvas {
+    animation: none !important;
+  }
+
   .typing-skin-type-solar-phoenix,
   .typing-skin-type-solar-phoenix::after,
   .typing-skin-type-void-phantom::before,

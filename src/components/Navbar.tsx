@@ -120,9 +120,9 @@ export function Navbar({ activeTab, onChangeTab, progress }: NavbarProps) {
           <button
             type="button"
             className="sound-toggle"
-            aria-label={soundOn ? 'Matikan efek suara' : 'Aktifkan efek suara'}
+            aria-label={soundOn ? 'Matikan audio game' : 'Aktifkan audio game'}
             aria-pressed={soundOn}
-            title={soundOn ? 'Efek suara aktif' : 'Efek suara nonaktif'}
+            title={soundOn ? 'Efek suara dan musik aktif' : 'Efek suara dan musik nonaktif'}
             onClick={toggleSound}
           >
             {soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
