@@ -19,13 +19,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   calculateWpm,
   addTypingActiveTime,
+  advanceUltimateWordProgress,
   createEnemyForWave,
   findTargetEnemyForChar,
   getEnemyFallSpeed,
   getWavePlan,
+  getUltimateLevelForCombo,
   isTypingDifficultyUnlocked,
+  synchronizeUltimateTarget,
   TYPING_WAVE_BREAK_MS,
   TYPING_DIFFICULTY_CONFIGS,
+  ULTIMATE_SLOW_DURATION_MS,
   type TypingEnemy,
 } from '../games/typing-shooter/engine';
 import type { TypingOutcome } from '../systems/progressStorage';
@@ -81,6 +85,24 @@ interface Star {
   speed: number;
   size: number;
   alpha: number;
+}
+
+interface Shockwave {
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+}
+
+interface LightningArc {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  life: number;
+  maxLife: number;
+  seed: number;
 }
 
 const ARENA_W = 760;
@@ -145,6 +167,7 @@ export function TypingShooterView({
     wave: 1,
     score: 0,
     combo: 0,
+    ultimateLevel: 0 as 0 | 1 | 2,
     hp: 3,
     wpm: 0,
     accuracy: 100,
@@ -163,6 +186,8 @@ export function TypingShooterView({
     enemies: [] as TypingEnemy[],
     lasers: [] as LaserBolt[],
     sparks: [] as Spark[],
+    shockwaves: [] as Shockwave[],
+    lightningArcs: [] as LightningArc[],
     stars: Array.from({ length: 70 }, (_, index) => ({
       x: (index * 137.5) % ARENA_W,
       y: (index * 73.9) % ARENA_H,
@@ -183,6 +208,10 @@ export function TypingShooterView({
     totalKeystrokes: 0,
     wordsDestroyed: 0,
     typingElapsedMs: 0,
+    ultimateLevelOneReady: false,
+    ultimateLevelTwoReady: false,
+    ultimateSlowMs: 0,
+    ultimateSharedWord: null as string | null,
     shipAngle: -Math.PI / 2,
     muzzleFlash: 0,
     bannerText: '',
@@ -218,6 +247,8 @@ export function TypingShooterView({
         enemies: [],
         lasers: [],
         sparks: [],
+        shockwaves: [],
+        lightningArcs: [],
         lockedId: null,
         nextEnemyId: 1,
         wave: 1,
@@ -231,6 +262,10 @@ export function TypingShooterView({
         totalKeystrokes: 0,
         wordsDestroyed: 0,
         typingElapsedMs: 0,
+        ultimateLevelOneReady: false,
+        ultimateLevelTwoReady: false,
+        ultimateSlowMs: 0,
+        ultimateSharedWord: null,
         shipAngle: -Math.PI / 2,
         muzzleFlash: 0,
         bannerText: 'GELOMBANG 1',
@@ -240,6 +275,7 @@ export function TypingShooterView({
         wave: 1,
         score: 0,
         combo: 0,
+        ultimateLevel: 0,
         hp: 3,
         wpm: 0,
         accuracy: 100,
@@ -271,6 +307,12 @@ export function TypingShooterView({
       target.hitFlash = 0.25;
       s.correctChars++;
       s.combo++;
+      const earnedUltimateLevel = getUltimateLevelForCombo(s.combo);
+      if (earnedUltimateLevel >= 2) s.ultimateLevelTwoReady = true;
+      else if (earnedUltimateLevel >= 1) s.ultimateLevelOneReady = true;
+      if (s.ultimateSharedWord) {
+        advanceUltimateWordProgress(s.enemies, target.id, target.typedIndex);
+      }
       s.muzzleFlash = 0.14;
 
       const theme = getShipThemeColors(activeSkin.effectType);
@@ -308,33 +350,83 @@ export function TypingShooterView({
       if (target.typedIndex >= target.word.length) {
         playGameSound('destroy', activeSkin.id);
         const multiplier = 1 + Math.min(4, Math.floor(s.combo / 10) * 0.5);
-        const wordPoints = Math.round(target.word.length * 15 * multiplier);
-        s.score += wordPoints;
-        s.wordsDestroyed++;
+        const destroyedEnemies = s.ultimateSharedWord ? [...s.enemies] : [target];
+        const destroyedIds = new Set(destroyedEnemies.map((enemy) => enemy.id));
+        s.score += destroyedEnemies.reduce(
+          (points, enemy) => points + Math.round(enemy.word.length * 15 * multiplier),
+          0
+        );
+        s.wordsDestroyed += destroyedEnemies.length;
         s.lockedId = null;
 
-        // Big explosion sparks
-        const burstCount = target.shipClass === 'dreadnought' ? 32 : 18;
-        for (let i = 0; i < burstCount; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = 50 + Math.random() * 170;
-          s.sparks.push({
-            x: target.x,
-            y: target.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            radius: 2 + Math.random() * 3,
-            life: 0,
-            maxLife: 0.45 + Math.random() * 0.25,
-            color: theme.sparkPalette[i % theme.sparkPalette.length],
-          });
+        for (const enemy of destroyedEnemies) {
+          const burstCount = enemy.shipClass === 'dreadnought' ? 32 : 18;
+          for (let i = 0; i < burstCount; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 50 + Math.random() * 170;
+            s.sparks.push({
+              x: enemy.x,
+              y: enemy.y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              radius: 2 + Math.random() * 3,
+              life: 0,
+              maxLife: 0.45 + Math.random() * 0.25,
+              color: theme.sparkPalette[i % theme.sparkPalette.length],
+            });
+          }
+          if (s.ultimateSharedWord) {
+            s.lightningArcs.push({
+              x1: ARENA_W / 2,
+              y1: PLAYER_Y - 14,
+              x2: enemy.x,
+              y2: enemy.y,
+              life: 0,
+              maxLife: 0.42,
+              seed: enemy.id * 17,
+            });
+          }
         }
 
-        s.enemies = s.enemies.filter((e) => e.id !== target.id);
+        s.enemies = s.enemies.filter((enemy) => !destroyedIds.has(enemy.id));
+        s.ultimateSharedWord = null;
       }
     },
     [status, activeSkin.effectType, activeSkin.id]
   );
+
+  const activateUltimate = useCallback(() => {
+    const s = simRef.current;
+    const useLevelTwo = s.ultimateLevelTwoReady && s.enemies.length > 0;
+    const useLevelOne = !useLevelTwo && s.ultimateLevelOneReady;
+    if (!useLevelTwo && !useLevelOne) return false;
+
+    if (useLevelTwo) {
+      const target = synchronizeUltimateTarget(s.enemies, s.lockedId);
+      if (!target) return false;
+      s.ultimateSharedWord = target.word;
+      s.lockedId = target.id;
+      s.ultimateLevelTwoReady = false;
+      s.ultimateLevelOneReady = false;
+    } else {
+      s.ultimateLevelOneReady = false;
+    }
+
+    s.ultimateSlowMs = ULTIMATE_SLOW_DURATION_MS;
+    s.shockwaves.push({
+      x: ARENA_W / 2,
+      y: PLAYER_Y,
+      radius: 0,
+      life: 0,
+      maxLife: 0.85,
+    });
+    playGameSound('unit', activeSkin.id);
+    setHud((current) => ({
+      ...current,
+      ultimateLevel: s.ultimateLevelTwoReady ? 2 : s.ultimateLevelOneReady ? 1 : 0,
+    }));
+    return true;
+  }, [activeSkin.id]);
 
   // Global keyboard handler
   useEffect(() => {
@@ -342,7 +434,13 @@ export function TypingShooterView({
       if (status !== 'playing') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-      if (e.key === 'Escape' || e.key === 'Tab') {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (activateUltimate()) return;
+        simRef.current.lockedId = null;
+        return;
+      }
+      if (e.key === 'Escape') {
         e.preventDefault();
         simRef.current.lockedId = null;
         return;
@@ -356,7 +454,7 @@ export function TypingShooterView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [status, processTypedChar]);
+  }, [status, processTypedChar, activateUltimate]);
 
   // 60fps simulation & render loop
   useEffect(() => {
@@ -389,6 +487,9 @@ export function TypingShooterView({
       if (status === 'playing') {
         if (s.muzzleFlash > 0) s.muzzleFlash -= dt;
         if (s.bannerTimer > 0) s.bannerTimer -= dt;
+        if (s.ultimateSlowMs > 0) {
+          s.ultimateSlowMs = Math.max(0, s.ultimateSlowMs - dt * 1000);
+        }
 
         const plan = getWavePlan(difficulty, s.wave);
         if (s.waveBreakMs > 0) {
@@ -407,17 +508,21 @@ export function TypingShooterView({
             difficulty === 'ace' &&
             s.wave === cfg.targetWaves &&
             s.spawnedInWave === plan.totalEnemies - 1;
-          s.enemies.push(
-            createEnemyForWave(
-              s.nextEnemyId++,
-              s.wave,
-              difficulty,
-              language,
-              ARENA_W,
-              s.enemies,
-              isFinalBoss
-            )
+          const enemy = createEnemyForWave(
+            s.nextEnemyId++,
+            s.wave,
+            difficulty,
+            language,
+            ARENA_W,
+            s.enemies,
+            isFinalBoss
           );
+          if (s.ultimateSharedWord) {
+            enemy.word = s.ultimateSharedWord;
+            enemy.typedIndex =
+              s.enemies.find((activeEnemy) => activeEnemy.id === s.lockedId)?.typedIndex ?? 0;
+          }
+          s.enemies.push(enemy);
           s.spawnedInWave++;
         }
 
@@ -431,7 +536,7 @@ export function TypingShooterView({
         let breached = false;
         for (let i = s.enemies.length - 1; i >= 0; i--) {
           const e = s.enemies[i];
-          e.y += getEnemyFallSpeed(e) * dt;
+          e.y += getEnemyFallSpeed(e, s.ultimateSlowMs > 0) * dt;
           e.x += e.vx * dt;
           if (e.x < 70 || e.x > ARENA_W - 70) e.vx *= -1;
           if (e.hitFlash > 0) e.hitFlash -= dt;
@@ -465,6 +570,7 @@ export function TypingShooterView({
             wave: s.wave,
             score: s.score,
             combo: 0,
+            ultimateLevel: s.ultimateLevelTwoReady ? 2 : s.ultimateLevelOneReady ? 1 : 0,
             hp: 0,
             wpm: calculateWpm(s.correctChars, s.typingElapsedMs / 1000),
             accuracy:
@@ -480,6 +586,7 @@ export function TypingShooterView({
               wave: s.wave,
               score: s.score,
               combo: s.combo,
+              ultimateLevel: s.ultimateLevelTwoReady ? 2 : s.ultimateLevelOneReady ? 1 : 0,
               hp: s.hp,
               wpm: calculateWpm(s.correctChars, s.typingElapsedMs / 1000),
               accuracy:
@@ -496,6 +603,21 @@ export function TypingShooterView({
             s.waveBreakMs = TYPING_WAVE_BREAK_MS;
             s.bannerText = `GELOMBANG ${s.wave}`;
             s.bannerTimer = TYPING_WAVE_BREAK_MS / 1000;
+          }
+        }
+
+        for (let i = s.shockwaves.length - 1; i >= 0; i--) {
+          const shockwave = s.shockwaves[i];
+          shockwave.life += dt;
+          shockwave.radius =
+            Math.hypot(ARENA_W, ARENA_H) *
+            (1 - (1 - shockwave.life / shockwave.maxLife) ** 3);
+          if (shockwave.life >= shockwave.maxLife) s.shockwaves.splice(i, 1);
+        }
+        for (let i = s.lightningArcs.length - 1; i >= 0; i--) {
+          s.lightningArcs[i].life += dt;
+          if (s.lightningArcs[i].life >= s.lightningArcs[i].maxLife) {
+            s.lightningArcs.splice(i, 1);
           }
         }
 
@@ -519,6 +641,7 @@ export function TypingShooterView({
             wave: s.wave,
             score: s.score,
             combo: s.combo,
+            ultimateLevel: s.ultimateLevelTwoReady ? 2 : s.ultimateLevelOneReady ? 1 : 0,
             hp: s.hp,
             wpm: calculateWpm(s.correctChars, s.typingElapsedMs / 1000),
             accuracy:
@@ -574,6 +697,20 @@ export function TypingShooterView({
       ctx.lineTo(ARENA_W, PLAYER_Y - 14);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      for (const shockwave of s.shockwaves) {
+        const progress = shockwave.life / shockwave.maxLife;
+        ctx.save();
+        ctx.globalAlpha = 1 - progress;
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 5 * (1 - progress) + 1;
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(shockwave.x, shockwave.y, shockwave.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Laser bolts
       for (const l of s.lasers) {
@@ -670,6 +807,34 @@ export function TypingShooterView({
         const typedW = ctx.measureText(typedPart).width;
         ctx.fillStyle = '#f8fafc';
         ctx.fillText(remainPart, textX + typedW, textY);
+      }
+
+      for (const arc of s.lightningArcs) {
+        const alpha = 1 - arc.life / arc.maxLife;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.lineCap = 'round';
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = '#67e8f9';
+        for (const [color, width] of [
+          ['#22d3ee', 4],
+          ['#f0fdff', 1.6],
+        ] as const) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(arc.x1, arc.y1);
+          for (let segment = 1; segment <= 7; segment++) {
+            const progress = segment / 7;
+            const flicker = Math.sin(now * 0.08 + arc.seed + segment * 8.7) * 11;
+            ctx.lineTo(
+              arc.x1 + (arc.x2 - arc.x1) * progress + (segment === 7 ? 0 : flicker),
+              arc.y1 + (arc.y2 - arc.y1) * progress + (segment === 7 ? 0 : flicker * 0.65)
+            );
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       // Player Starfighter Ship
@@ -854,10 +1019,18 @@ export function TypingShooterView({
                   Skor: <strong className="mono">{hud.score}</strong>
                 </span>
               </div>
-              <div className="hud-stat">
-                <Flame size={15} color="#f97316" />
+              <div
+                className={`hud-stat typing-combo-stat ${
+                  hud.ultimateLevel === 2
+                    ? 'typing-ultimate-ready typing-ultimate-overdrive'
+                    : hud.ultimateLevel === 1
+                      ? 'typing-ultimate-ready'
+                      : ''
+                }`}
+              >
+                <Flame size={15} color={hud.ultimateLevel > 0 ? '#fbbf24' : '#f97316'} />
                 <span>
-                  Kombo: <strong className="mono">{hud.combo}×</strong>
+                  Kombo: <strong className="mono typing-combo-value">{hud.combo}×</strong>
                 </span>
               </div>
               <div className="hud-stat">

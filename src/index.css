@@ -547,6 +547,90 @@ button {
   font-weight: 600;
 }
 
+.typing-combo-stat {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+}
+
+.typing-ultimate-ready {
+  border-color: rgba(251, 146, 60, 0.92);
+  box-shadow: 0 0 18px rgba(249, 115, 22, 0.38), inset 0 0 16px rgba(249, 115, 22, 0.22);
+}
+
+.typing-ultimate-ready::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 18% 110%, rgba(251, 146, 60, 0.65), transparent 58%),
+    repeating-linear-gradient(115deg, transparent 0 8px, rgba(251, 191, 36, 0.2) 9px 11px, transparent 13px 19px);
+  background-size: 100% 180%, 220% 100%;
+  animation: ultimateFlames 0.9s linear infinite;
+}
+
+.typing-ultimate-ready .typing-combo-value {
+  color: #fde68a;
+  text-shadow: 0 0 8px rgba(251, 146, 60, 0.95), 0 0 16px rgba(239, 68, 68, 0.62);
+  animation: ultimateNumberPulse 0.8s ease-in-out infinite alternate;
+}
+
+.typing-ultimate-overdrive {
+  border-color: #67e8f9;
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.72), inset 0 0 18px rgba(34, 211, 238, 0.26);
+  animation: ultimateShake 0.16s linear infinite;
+}
+
+.typing-ultimate-overdrive::before {
+  background:
+    radial-gradient(ellipse at 18% 110%, rgba(251, 146, 60, 0.82), transparent 58%),
+    repeating-linear-gradient(115deg, transparent 0 7px, rgba(251, 191, 36, 0.28) 8px 11px, transparent 13px 18px);
+  background-size: 100% 180%, 220% 100%;
+}
+
+.typing-ultimate-overdrive::after {
+  content: "ϟ";
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  z-index: 2;
+  color: #a5f3fc;
+  font-size: 1.25rem;
+  line-height: 1;
+  font-weight: 900;
+  text-shadow: 0 0 6px #22d3ee, 0 0 14px #38bdf8, 0 0 20px #c084fc;
+  animation: ultimateLightning 0.24s steps(2, end) infinite;
+}
+
+.typing-ultimate-overdrive .typing-combo-value {
+  color: #ecfeff;
+  animation: ultimateNumberPulse 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes ultimateFlames {
+  from { background-position: 0 100%, 0 0; }
+  to { background-position: 0 0, 100% 0; }
+}
+
+@keyframes ultimateNumberPulse {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.65); }
+}
+
+@keyframes ultimateShake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(1px, -1px); }
+  50% { transform: translate(-1px, 1px); }
+  75% { transform: translate(1px, 1px); }
+}
+
+@keyframes ultimateLightning {
+  0%, 100% { opacity: 0.5; transform: scale(0.9) rotate(-8deg); }
+  50% { opacity: 1; transform: scale(1.18) rotate(8deg); }
+}
+
 .sudoku-controls-panel {
   padding: 1.25rem;
   display: flex;
@@ -1375,7 +1459,11 @@ button {
   .typing-arena-box,
   .typing-arena-box::before,
   .typing-arena-box::after,
-  .typing-arena-canvas {
+  .typing-arena-canvas,
+  .typing-combo-stat,
+  .typing-combo-stat::before,
+  .typing-combo-stat::after,
+  .typing-combo-value {
     animation: none !important;
   }
 

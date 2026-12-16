@@ -12,11 +12,18 @@ import {
   NONOGRAM_PUZZLES,
 } from '../games/nonogram/engine';
 import {
+  advanceUltimateWordProgress,
   addTypingActiveTime,
   createEnemyForWave,
   getEnemyFallSpeed,
   getWavePlan,
+  getUltimateLevelForCombo,
+  synchronizeUltimateTarget,
   TYPING_WAVE_BREAK_MS,
+  ULTIMATE_SLOW_DURATION_MS,
+  ULTIMATE_SLOW_MULTIPLIER,
+  ULTIMATE_LEVEL_ONE_COMBO,
+  ULTIMATE_LEVEL_TWO_COMBO,
   type TypingEnemy,
 } from '../games/typing-shooter/engine';
 import {
@@ -269,6 +276,29 @@ describe('Nonogram Pixel Engine & Achievements', () => {
 });
 
 describe('TypeBlaster Progression & Game-Specific Skins', () => {
+  it('unlocks two ultimate tiers at combo milestones and synchronizes all targets for the second tier', () => {
+    expect(getUltimateLevelForCombo(ULTIMATE_LEVEL_ONE_COMBO - 1)).toBe(0);
+    expect(getUltimateLevelForCombo(ULTIMATE_LEVEL_ONE_COMBO)).toBe(1);
+    expect(getUltimateLevelForCombo(ULTIMATE_LEVEL_TWO_COMBO)).toBe(2);
+    expect(ULTIMATE_SLOW_DURATION_MS).toBe(5000);
+    expect(ULTIMATE_SLOW_MULTIPLIER).toBe(0.2);
+
+    const enemies: TypingEnemy[] = [
+      { id: 1, word: 'planet', typedIndex: 2, x: 100, y: 80, vx: 0, speed: 50, shipClass: 'scout', hitFlash: 0 },
+      { id: 2, word: 'orbit', typedIndex: 0, x: 120, y: 120, vx: 0, speed: 50, shipClass: 'scout', hitFlash: 0 },
+    ];
+    const target = synchronizeUltimateTarget(enemies, 1);
+
+    expect(target?.word).toBe('planet');
+    expect(enemies.map(({ word, typedIndex }) => [word, typedIndex])).toEqual([
+      ['planet', 2],
+      ['planet', 2],
+    ]);
+    enemies[0].typedIndex = 3;
+    advanceUltimateWordProgress(enemies, 1, 3);
+    expect(enemies.map((enemy) => enemy.typedIndex)).toEqual([3, 3]);
+  });
+
   it('keeps Pilot wave counts and word lengths while spacing and slowing waves 5–7', () => {
     const expectedEnemies = [15, 17, 19];
     const expectedIntervals = [1900, 2150, 2400];
@@ -309,6 +339,7 @@ describe('TypeBlaster Progression & Game-Specific Skins', () => {
     expect(TYPING_WAVE_BREAK_MS).toBeLessThanOrEqual(6000);
     expect(getEnemyFallSpeed(enemy)).toBe(50);
     expect(getEnemyFallSpeed({ ...enemy, typedIndex: 1 })).toBeLessThan(20);
+    expect(getEnemyFallSpeed(enemy, true)).toBe(10);
   });
 
   it('keeps every achievement reward in the same game as its achievement', () => {

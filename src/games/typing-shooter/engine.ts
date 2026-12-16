@@ -3,6 +3,10 @@ import { TYPING_DIFFICULTY_ORDER } from '../../types/gameStation';
 import { pickWord, type WordTier } from './words';
 
 export const TYPING_WAVE_BREAK_MS = 5000;
+export const ULTIMATE_LEVEL_ONE_COMBO = 50;
+export const ULTIMATE_LEVEL_TWO_COMBO = 100;
+export const ULTIMATE_SLOW_DURATION_MS = 5000;
+export const ULTIMATE_SLOW_MULTIPLIER = 0.2;
 const TYPED_ENEMY_SPEED_MULTIPLIER = 0.28;
 
 export interface TypingDifficultyConfig {
@@ -76,8 +80,45 @@ export interface TypingEnemy {
   hitFlash: number;
 }
 
-export function getEnemyFallSpeed(enemy: TypingEnemy): number {
-  return enemy.speed * (enemy.typedIndex > 0 ? TYPED_ENEMY_SPEED_MULTIPLIER : 1);
+export function getEnemyFallSpeed(enemy: TypingEnemy, ultimateSlowActive = false): number {
+  const speedMultiplier = ultimateSlowActive
+    ? ULTIMATE_SLOW_MULTIPLIER
+    : enemy.typedIndex > 0
+      ? TYPED_ENEMY_SPEED_MULTIPLIER
+      : 1;
+  return enemy.speed * speedMultiplier;
+}
+
+export function getUltimateLevelForCombo(combo: number): 0 | 1 | 2 {
+  if (combo >= ULTIMATE_LEVEL_TWO_COMBO) return 2;
+  if (combo >= ULTIMATE_LEVEL_ONE_COMBO) return 1;
+  return 0;
+}
+
+export function synchronizeUltimateTarget(enemies: TypingEnemy[], lockedId: number | null): TypingEnemy | null {
+  const target =
+    enemies.find((enemy) => enemy.id === lockedId) ??
+    enemies.reduce<TypingEnemy | null>(
+      (closest, enemy) => (closest === null || enemy.y > closest.y ? enemy : closest),
+      null
+    );
+  if (!target) return null;
+
+  for (const enemy of enemies) {
+    enemy.word = target.word;
+    enemy.typedIndex = target.typedIndex;
+  }
+  return target;
+}
+
+export function advanceUltimateWordProgress(
+  enemies: TypingEnemy[],
+  activeTargetId: number,
+  typedIndex: number
+): void {
+  for (const enemy of enemies) {
+    if (enemy.id !== activeTargetId) enemy.typedIndex = typedIndex;
+  }
 }
 
 export function addTypingActiveTime(
