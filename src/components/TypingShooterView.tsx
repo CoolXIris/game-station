@@ -18,10 +18,13 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   calculateWpm,
+  addTypingActiveTime,
   createEnemyForWave,
   findTargetEnemyForChar,
+  getEnemyFallSpeed,
   getWavePlan,
   isTypingDifficultyUnlocked,
+  TYPING_WAVE_BREAK_MS,
   TYPING_DIFFICULTY_CONFIGS,
   type TypingEnemy,
 } from '../games/typing-shooter/engine';
@@ -172,13 +175,14 @@ export function TypingShooterView({
     wave: 1,
     spawnedInWave: 0,
     spawnTimerMs: 0,
+    waveBreakMs: 0,
     score: 0,
     combo: 0,
     hp: 3,
     correctChars: 0,
     totalKeystrokes: 0,
     wordsDestroyed: 0,
-    elapsedMs: 0,
+    typingElapsedMs: 0,
     shipAngle: -Math.PI / 2,
     muzzleFlash: 0,
     bannerText: '',
@@ -188,7 +192,7 @@ export function TypingShooterView({
   const finishRun = useCallback(
     (won: boolean) => {
       const s = simRef.current;
-      const finalWpm = calculateWpm(s.correctChars, s.elapsedMs / 1000);
+      const finalWpm = calculateWpm(s.correctChars, s.typingElapsedMs / 1000);
       setStatus(won ? 'won' : 'lost');
       const outcome = onRunFinished({
         difficulty,
@@ -219,13 +223,14 @@ export function TypingShooterView({
         wave: 1,
         spawnedInWave: 0,
         spawnTimerMs: 1200,
+        waveBreakMs: 0,
         score: 0,
         combo: 0,
         hp: 3,
         correctChars: 0,
         totalKeystrokes: 0,
         wordsDestroyed: 0,
-        elapsedMs: 0,
+        typingElapsedMs: 0,
         shipAngle: -Math.PI / 2,
         muzzleFlash: 0,
         bannerText: 'GELOMBANG 1',
@@ -344,6 +349,7 @@ export function TypingShooterView({
       }
 
       if (e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)) {
+        if (e.target === mobileInputRef.current) return;
         e.preventDefault();
         processTypedChar(e.key);
       }
@@ -381,14 +387,21 @@ export function TypingShooterView({
       }
 
       if (status === 'playing') {
-        s.elapsedMs += dt * 1000;
         if (s.muzzleFlash > 0) s.muzzleFlash -= dt;
         if (s.bannerTimer > 0) s.bannerTimer -= dt;
 
         const plan = getWavePlan(difficulty, s.wave);
-        s.spawnTimerMs += dt * 1000;
+        if (s.waveBreakMs > 0) {
+          s.waveBreakMs = Math.max(0, s.waveBreakMs - dt * 1000);
+        } else {
+          s.spawnTimerMs += dt * 1000;
+        }
 
-        if (s.spawnedInWave < plan.totalEnemies && s.spawnTimerMs >= plan.spawnIntervalMs) {
+        if (
+          s.waveBreakMs <= 0 &&
+          s.spawnedInWave < plan.totalEnemies &&
+          s.spawnTimerMs >= plan.spawnIntervalMs
+        ) {
           s.spawnTimerMs = 0;
           const isFinalBoss =
             difficulty === 'ace' &&
@@ -408,11 +421,17 @@ export function TypingShooterView({
           s.spawnedInWave++;
         }
 
+        s.typingElapsedMs = addTypingActiveTime(
+          s.typingElapsedMs,
+          dt * 1000,
+          s.enemies.length > 0
+        );
+
         // Move enemies & check bottom defense breach
         let breached = false;
         for (let i = s.enemies.length - 1; i >= 0; i--) {
           const e = s.enemies[i];
-          e.y += e.speed * dt;
+          e.y += getEnemyFallSpeed(e) * dt;
           e.x += e.vx * dt;
           if (e.x < 70 || e.x > ARENA_W - 70) e.vx *= -1;
           if (e.hitFlash > 0) e.hitFlash -= dt;
@@ -447,7 +466,7 @@ export function TypingShooterView({
             score: s.score,
             combo: 0,
             hp: 0,
-            wpm: calculateWpm(s.correctChars, s.elapsedMs / 1000),
+            wpm: calculateWpm(s.correctChars, s.typingElapsedMs / 1000),
             accuracy:
               s.totalKeystrokes > 0
                 ? Math.round((s.correctChars / s.totalKeystrokes) * 100)
@@ -462,7 +481,7 @@ export function TypingShooterView({
               score: s.score,
               combo: s.combo,
               hp: s.hp,
-              wpm: calculateWpm(s.correctChars, s.elapsedMs / 1000),
+              wpm: calculateWpm(s.correctChars, s.typingElapsedMs / 1000),
               accuracy:
                 s.totalKeystrokes > 0
                   ? Math.round((s.correctChars / s.totalKeystrokes) * 100)
@@ -473,9 +492,10 @@ export function TypingShooterView({
           } else {
             s.wave++;
             s.spawnedInWave = 0;
-            s.spawnTimerMs = 800;
+            s.spawnTimerMs = getWavePlan(difficulty, s.wave).spawnIntervalMs;
+            s.waveBreakMs = TYPING_WAVE_BREAK_MS;
             s.bannerText = `GELOMBANG ${s.wave}`;
-            s.bannerTimer = 1.6;
+            s.bannerTimer = TYPING_WAVE_BREAK_MS / 1000;
           }
         }
 
@@ -500,7 +520,7 @@ export function TypingShooterView({
             score: s.score,
             combo: s.combo,
             hp: s.hp,
-            wpm: calculateWpm(s.correctChars, s.elapsedMs / 1000),
+            wpm: calculateWpm(s.correctChars, s.typingElapsedMs / 1000),
             accuracy:
               s.totalKeystrokes > 0
                 ? Math.round((s.correctChars / s.totalKeystrokes) * 100)
@@ -895,10 +915,14 @@ export function TypingShooterView({
               ref={mobileInputRef}
               type="text"
               aria-label="Input ketik TypeBlaster"
-              value=""
+              autoCapitalize="none"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
               onChange={(e) => {
                 const val = e.target.value;
                 if (val) processTypedChar(val[val.length - 1]);
+                e.currentTarget.value = '';
               }}
               style={{
                 position: 'absolute',

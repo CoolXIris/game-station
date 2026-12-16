@@ -16,6 +16,7 @@ import {
   recordSudokuWin,
   recordTypingRun,
   savePlayerProgress,
+  spendSudokuHintToken,
 } from './systems/progressStorage';
 import { getSkinById } from './systems/skins';
 import type {
@@ -85,6 +86,13 @@ export function App() {
     setProgress((prev) => recordSudokuLoss(prev));
   }, []);
 
+  const handleSpendHintToken = useCallback(() => {
+    const nextProgress = spendSudokuHintToken(progress);
+    if (!nextProgress) return false;
+    setProgress(nextProgress);
+    return true;
+  }, [progress]);
+
   const handleTypingRunFinished = useCallback(
     (result: {
       difficulty: TypingDifficulty;
@@ -122,6 +130,7 @@ export function App() {
             progress={progress}
             onGameWon={handleGameWon}
             onGameLost={handleGameLost}
+            onSpendHintToken={handleSpendHintToken}
             onEquipSkin={handleEquipSkin}
             onOpenSkins={() => setActiveTab('skins')}
           />

@@ -1,16 +1,17 @@
 import { getNewlyUnlockedMinesweeperDifficulty } from '../games/minesweeper/engine';
 import { getNewlyUnlockedDifficulty } from '../games/sudoku/engine';
-import type {
-  AchievementDef,
-  GameSkin,
-  MinesweeperDifficulty,
-  NonogramSizeTier,
-  PlayableGameId,
-  PlayerProgressState,
-  PlayerStats,
-  SudokuDifficulty,
-  SudokuSavedGame,
-  TypingDifficulty,
+import {
+  DIFFICULTY_ORDER,
+  type AchievementDef,
+  type GameSkin,
+  type MinesweeperDifficulty,
+  type NonogramSizeTier,
+  type PlayableGameId,
+  type PlayerProgressState,
+  type PlayerStats,
+  type SudokuDifficulty,
+  type SudokuSavedGame,
+  type TypingDifficulty,
 } from '../types/gameStation';
 import { evaluateAchievements } from './achievements';
 import { DEFAULT_SKIN_BY_GAME, getSkinById } from './skins';
@@ -82,6 +83,7 @@ export function createInitialStats(): PlayerStats {
 export function createInitialPlayerProgress(): PlayerProgressState {
   return {
     stats: createInitialStats(),
+    hintTokens: 0,
     unlockedAchievements: [],
     unlockedSkins: Object.values(DEFAULT_SKIN_BY_GAME),
     equippedSkinByGame: { ...DEFAULT_SKIN_BY_GAME },
@@ -136,6 +138,13 @@ export function loadPlayerProgress(): PlayerProgressState {
         ...(parsed.stats?.typingWinsByDifficulty ?? {}),
       },
     };
+    const savedHintTokens = parsed.hintTokens;
+    const hintTokens =
+      typeof savedHintTokens === 'number' &&
+      Number.isSafeInteger(savedHintTokens) &&
+      savedHintTokens >= 0
+        ? savedHintTokens
+        : 0;
 
     const evaluated = evaluateAchievements(mergedStats, parsed.unlockedAchievements ?? []);
     const unlockedSkins = Array.from(
@@ -184,6 +193,7 @@ export function loadPlayerProgress(): PlayerProgressState {
 
     return {
       stats: mergedStats,
+      hintTokens,
       unlockedAchievements: evaluated.allUnlockedIds,
       unlockedSkins,
       equippedSkinByGame,
@@ -206,6 +216,7 @@ export interface WinOutcome {
   newlyUnlockedDifficulty: SudokuDifficulty | null;
   newlyUnlockedAchievements: AchievementDef[];
   newlyUnlockedSkins: GameSkin[];
+  hintTokensEarned: number;
 }
 
 export interface MinesweeperWinOutcome {
@@ -270,6 +281,7 @@ export function recordSudokuWin(
 ): WinOutcome {
   const prevStats = currentState.stats;
   const { difficulty, durationSeconds, mistakes, hintsUsed } = result;
+  const hintTokensEarned = DIFFICULTY_ORDER.indexOf(difficulty) + 1;
 
   const prevFastest = prevStats.fastestWinByDifficulty[difficulty];
   const nextFastest =
@@ -307,8 +319,20 @@ export function recordSudokuWin(
 
   return {
     ...finalized,
+    nextState: {
+      ...finalized.nextState,
+      hintTokens: (currentState.hintTokens ?? 0) + hintTokensEarned,
+    },
     newlyUnlockedDifficulty,
+    hintTokensEarned,
   };
+}
+
+export function spendSudokuHintToken(
+  currentState: PlayerProgressState
+): PlayerProgressState | null {
+  if (currentState.hintTokens <= 0) return null;
+  return { ...currentState, hintTokens: currentState.hintTokens - 1 };
 }
 
 export function recordMinesweeperWin(

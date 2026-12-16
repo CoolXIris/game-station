@@ -12,6 +12,14 @@ import {
   NONOGRAM_PUZZLES,
 } from '../games/nonogram/engine';
 import {
+  addTypingActiveTime,
+  createEnemyForWave,
+  getEnemyFallSpeed,
+  getWavePlan,
+  TYPING_WAVE_BREAK_MS,
+  type TypingEnemy,
+} from '../games/typing-shooter/engine';
+import {
   countSolutions,
   DIFFICULTY_CONFIG,
   generateSudokuPuzzle,
@@ -30,6 +38,7 @@ import {
   recordNonogramWin,
   recordSudokuWin,
   recordTypingRun,
+  spendSudokuHintToken,
 } from '../systems/progressStorage';
 import { DIFFICULTY_ORDER } from '../types/gameStation';
 
@@ -62,6 +71,27 @@ describe('Sudoku Engine', () => {
 });
 
 describe('Sequential Difficulty Progression', () => {
+  it('awards hint tokens according to the completed Sudoku difficulty and spends them one at a time', () => {
+    let state = createInitialPlayerProgress();
+    const rewards = [1, 2, 3, 4, 5];
+
+    for (const [index, difficulty] of DIFFICULTY_ORDER.entries()) {
+      const outcome = recordSudokuWin(state, {
+        difficulty,
+        durationSeconds: 180,
+        mistakes: 0,
+        hintsUsed: 0,
+      });
+      expect(outcome.hintTokensEarned).toBe(rewards[index]);
+      state = outcome.nextState;
+    }
+
+    expect(state.hintTokens).toBe(15);
+    state = spendSudokuHintToken(state)!;
+    expect(state.hintTokens).toBe(14);
+    expect(spendSudokuHintToken({ ...state, hintTokens: 0 })).toBeNull();
+  });
+
   it('requires completing each difficulty before unlocking the next', () => {
     let state = createInitialPlayerProgress();
 
@@ -239,6 +269,48 @@ describe('Nonogram Pixel Engine & Achievements', () => {
 });
 
 describe('TypeBlaster Progression & Game-Specific Skins', () => {
+  it('keeps Pilot wave counts and word lengths while spacing and slowing waves 5–7', () => {
+    const expectedEnemies = [15, 17, 19];
+    const expectedIntervals = [1900, 2150, 2400];
+
+    for (let wave = 5; wave <= 7; wave++) {
+      const plan = getWavePlan('pilot', wave);
+      expect(plan.totalEnemies).toBe(expectedEnemies[wave - 5]);
+      expect(plan.spawnIntervalMs).toBe(expectedIntervals[wave - 5]);
+
+      const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+      const enemy = createEnemyForWave(wave, wave, 'pilot', 'id', 760, []);
+      random.mockRestore();
+      expect(enemy.word.length).toBeGreaterThan(6);
+      expect(enemy.speed).toBeLessThan(60);
+    }
+  });
+
+  it('counts WPM time only while words are available to type', () => {
+    const activeTime = addTypingActiveTime(1200, 500, true);
+    expect(activeTime).toBe(1700);
+    expect(addTypingActiveTime(activeTime, 5000, false)).toBe(activeTime);
+  });
+
+  it('pauses between waves and slows a word after typing begins', () => {
+    const enemy: TypingEnemy = {
+      id: 1,
+      word: 'pilot',
+      typedIndex: 0,
+      x: 100,
+      y: 20,
+      vx: 0,
+      speed: 50,
+      shipClass: 'scout',
+      hitFlash: 0,
+    };
+
+    expect(TYPING_WAVE_BREAK_MS).toBeGreaterThanOrEqual(4000);
+    expect(TYPING_WAVE_BREAK_MS).toBeLessThanOrEqual(6000);
+    expect(getEnemyFallSpeed(enemy)).toBe(50);
+    expect(getEnemyFallSpeed({ ...enemy, typedIndex: 1 })).toBeLessThan(20);
+  });
+
   it('keeps every achievement reward in the same game as its achievement', () => {
     for (const achievement of ACHIEVEMENTS) {
       expect(getSkinById(achievement.skinRewardId).gameId).toBe(achievement.gameId);
@@ -248,6 +320,7 @@ describe('TypeBlaster Progression & Game-Specific Skins', () => {
   it('migrates a legacy equipped Sudoku skin without applying it to other games', () => {
     const savedProgress = {
       stats: createInitialStats(),
+      hintTokens: 4,
       unlockedAchievements: [],
       unlockedSkins: ['minimal-studio', 'classic-ivory'],
       equippedSkinId: 'classic-ivory',
@@ -258,6 +331,7 @@ describe('TypeBlaster Progression & Game-Specific Skins', () => {
 
     try {
       const state = loadPlayerProgress();
+      expect(state.hintTokens).toBe(4);
       expect(state.equippedSkinByGame.sudoku).toBe('classic-ivory');
       expect(state.equippedSkinByGame.minesweeper).toBe('mine-radar');
       expect(state.equippedSkinByGame.nonogram).toBe('nono-studio');

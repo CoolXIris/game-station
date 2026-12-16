@@ -51,6 +51,7 @@ interface SudokuViewProps {
     hintsUsed: number;
   }) => WinOutcome;
   onGameLost: () => void;
+  onSpendHintToken: () => boolean;
   onEquipSkin: (skinId: string) => void;
   onOpenSkins: () => void;
 }
@@ -90,6 +91,7 @@ export function SudokuView({
   progress,
   onGameWon,
   onGameLost,
+  onSpendHintToken,
   onEquipSkin,
   onOpenSkins,
 }: SudokuViewProps) {
@@ -312,8 +314,7 @@ export function SudokuView({
   }, [history, game.status, paused]);
 
   const handleHint = useCallback(() => {
-    if (game.status !== 'playing' || paused) return;
-    playGameSound('hint', activeSkin.id);
+    if (game.status !== 'playing' || paused || progress.hintTokens <= 0) return;
     let target = selected;
     if (!target || game.board[target.row][target.col] !== 0) {
       const empties: { row: number; col: number }[] = [];
@@ -326,6 +327,8 @@ export function SudokuView({
       target = empties[Math.floor(Math.random() * empties.length)];
       setSelected(target);
     }
+    if (!onSpendHintToken()) return;
+    playGameSound('hint', activeSkin.id);
 
     const { row, col } = target;
     const correctNum = game.solution[row][col];
@@ -365,7 +368,16 @@ export function SudokuView({
       });
       setWinOutcome(outcome);
     }
-  }, [activeSkin.id, game, paused, selected, onGameWon, triggerUnitFlash]);
+  }, [
+    activeSkin.id,
+    game,
+    paused,
+    selected,
+    onGameWon,
+    onSpendHintToken,
+    progress.hintTokens,
+    triggerUnitFlash,
+  ]);
 
   // Keyboard support
   useEffect(() => {
@@ -672,10 +684,11 @@ export function SudokuView({
             <button
               className="action-btn"
               onClick={handleHint}
-              disabled={game.status !== 'playing' || paused}
+              disabled={game.status !== 'playing' || paused || progress.hintTokens <= 0}
+              title={progress.hintTokens > 0 ? 'Gunakan 1 token petunjuk' : 'Selesaikan level Sudoku untuk mendapatkan token'}
             >
               <Lightbulb size={18} color="#fbbf24" />
-              <span>Petunjuk</span>
+              <span>Petunjuk · {progress.hintTokens}</span>
             </button>
           </div>
 
@@ -809,6 +822,21 @@ export function SudokuView({
                 </div>
               </div>
             )}
+
+            <div
+              style={{
+                padding: '0.75rem 1rem',
+                borderRadius: 12,
+                background: 'rgba(251, 191, 36, 0.12)',
+                border: '1px solid rgba(251, 191, 36, 0.35)',
+                marginBottom: '0.9rem',
+                color: '#fde68a',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+              }}
+            >
+              💡 +{winOutcome.hintTokensEarned} token petunjuk dari level {DIFFICULTY_CONFIG[game.difficulty].label}
+            </div>
 
             {winOutcome.newlyUnlockedAchievements.length > 0 && (
               <div style={{ marginBottom: '1rem' }}>

@@ -114,6 +114,7 @@ export interface PlayerStats {
 
 export interface PlayerProgressState {
   stats: PlayerStats;
+  hintTokens: number;
   unlockedAchievements: string[];
   unlockedSkins: string[];
   equippedSkinByGame: Record<PlayableGameId, string>;

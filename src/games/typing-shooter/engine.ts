@@ -2,6 +2,9 @@ import type { PlayerStats, TypingDifficulty, TypingLanguage } from '../../types/
 import { TYPING_DIFFICULTY_ORDER } from '../../types/gameStation';
 import { pickWord, type WordTier } from './words';
 
+export const TYPING_WAVE_BREAK_MS = 5000;
+const TYPED_ENEMY_SPEED_MULTIPLIER = 0.28;
+
 export interface TypingDifficultyConfig {
   id: TypingDifficulty;
   label: string;
@@ -73,6 +76,18 @@ export interface TypingEnemy {
   hitFlash: number;
 }
 
+export function getEnemyFallSpeed(enemy: TypingEnemy): number {
+  return enemy.speed * (enemy.typedIndex > 0 ? TYPED_ENEMY_SPEED_MULTIPLIER : 1);
+}
+
+export function addTypingActiveTime(
+  elapsedMs: number,
+  deltaMs: number,
+  hasActiveWords: boolean
+): number {
+  return hasActiveWords ? elapsedMs + deltaMs : elapsedMs;
+}
+
 export interface EnemyWavePlan {
   totalEnemies: number;
   spawnIntervalMs: number;
@@ -80,6 +95,14 @@ export interface EnemyWavePlan {
 
 export function getWavePlan(difficulty: TypingDifficulty, wave: number): EnemyWavePlan {
   const cfg = TYPING_DIFFICULTY_CONFIGS[difficulty];
+  if (difficulty === 'pilot' && wave >= 5) {
+    const lateWave = Math.min(wave - 5, 2);
+    return {
+      totalEnemies: 5 + wave * 2,
+      spawnIntervalMs: 1900 + lateWave * 250,
+    };
+  }
+
   const totalEnemies = 5 + wave * 2 + (difficulty === 'ace' ? 2 : 0);
   const spawnIntervalMs = Math.max(700, cfg.spawnIntervalMs - (wave - 1) * 95);
   return { totalEnemies, spawnIntervalMs };
@@ -117,6 +140,8 @@ export function createEnemyForWave(
       speedMult = 0.88;
     }
   }
+
+  if (difficulty === 'pilot' && wave >= 5) speedMult *= 0.82;
 
   const word = pickWord(language, tier, avoid);
   const margin = Math.min(110, arenaWidth * 0.16);
