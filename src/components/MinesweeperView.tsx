@@ -275,15 +275,16 @@ export function MinesweeperView({
         {/* Cyber Grid */}
         <div className={`cyber-mine-shell mine-skin-${activeSkin.effectType}`}>
           <SkinEffectCanvas effectType={activeSkin.effectType} layer={3} opacity={0.46} />
-          <div
-            className="cyber-mine-grid"
-            style={{
-              gridTemplateColumns: `repeat(${config.cols}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${config.rows}, minmax(0, 1fr))`,
-            }}
-            role="grid"
-            aria-label="Papan Minesweeper Cyber"
-          >
+          <div className="cyber-mine-scroll">
+            <div
+              className={`cyber-mine-grid ${difficulty === 'elit' ? 'is-elit' : ''}`}
+              style={{
+                gridTemplateColumns: `repeat(${config.cols}, minmax(0, 1fr))`,
+                gridTemplateRows: `repeat(${config.rows}, minmax(0, 1fr))`,
+              }}
+              role="grid"
+              aria-label="Papan Minesweeper Cyber"
+            >
             {board.map((rowArr, r) =>
               rowArr.map((cell, c) => {
                 const classes = [
@@ -309,7 +310,7 @@ export function MinesweeperView({
                           : undefined,
                       fontSize:
                         difficulty === 'elit'
-                          ? 'clamp(0.68rem, 1.5vw, 0.9rem)'
+                          ? 'clamp(0.75rem, 1.5vw, 0.9rem)'
                           : 'clamp(0.85rem, 2vw, 1.15rem)',
                     }}
                     aria-label={`Sel ${r + 1},${c + 1}`}
@@ -327,7 +328,30 @@ export function MinesweeperView({
                 );
               })
             )}
+            </div>
           </div>
+        </div>
+
+        {/* Mobile Thumb Mode Bar */}
+        <div className="mine-mobile-bar">
+          <button
+            type="button"
+            className={!flagMode ? 'btn-primary' : 'btn-secondary'}
+            style={{ flex: 1, padding: '0.6rem 0.75rem', fontSize: '0.84rem' }}
+            onClick={() => setFlagMode(false)}
+          >
+            <Pickaxe size={15} />
+            <span>Gali Petak</span>
+          </button>
+          <button
+            type="button"
+            className={flagMode ? 'btn-primary' : 'btn-secondary'}
+            style={{ flex: 1, padding: '0.6rem 0.75rem', fontSize: '0.84rem' }}
+            onClick={() => setFlagMode(true)}
+          >
+            <Flag size={15} />
+            <span>Pasang Bendera</span>
+          </button>
         </div>
 
         <p style={{ margin: '0.85rem 0 0', fontSize: '0.78rem', color: '#94a3b8', textAlign: 'center' }}>

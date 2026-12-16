@@ -34,6 +34,7 @@ interface SkinSoundTheme {
 }
 
 const SOUND_STORAGE_KEY = 'gamestation_sound_enabled_v1';
+const SOUND_EFFECT_GAIN_BOOST = 1.8;
 
 const SOUND_SEQUENCES: Record<GameSoundEvent, Tone[]> = {
   ui: [{ frequency: 520, duration: 0.045, waveform: 'sine' }],
@@ -319,7 +320,12 @@ function playSkinAccent(
 
   notes.forEach((tone) => playTone(context, tone, now + (tone.delay ?? 0), gain));
   if (event === 'select' || event === 'success' || event === 'unit' || event === 'destroy' || event === 'win') {
-    playThemeTexture(context, texture, now + 0.012, Math.min(0.008, gain * 0.24));
+    playThemeTexture(
+      context,
+      texture,
+      now + 0.012,
+      Math.min(0.008 * SOUND_EFFECT_GAIN_BOOST, gain * 0.24)
+    );
   }
 }
 
@@ -336,7 +342,9 @@ export function playGameSound(event: GameSoundEvent, skinId?: string): void {
 
   const now = context.currentTime;
   const skin = skinId ? GAME_SKINS.find((item) => item.id === skinId) : undefined;
-  const volume = skin ? (event === 'shoot' ? 0.006 : 0.012) : event === 'shoot' ? 0.014 : 0.027;
+  const volume =
+    (skin ? (event === 'shoot' ? 0.006 : 0.012) : event === 'shoot' ? 0.014 : 0.027) *
+    SOUND_EFFECT_GAIN_BOOST;
   for (const tone of SOUND_SEQUENCES[event]) {
     playTone(context, tone, now + (tone.delay ?? 0), volume);
   }
@@ -344,7 +352,7 @@ export function playGameSound(event: GameSoundEvent, skinId?: string): void {
   if (!skin) return;
   const theme = SKIN_SOUND_THEMES[skin.effectType];
   const rarityGain = RARITY_GAIN[skin.rarity] ?? 0.8;
-  const eventGain = event === 'shoot' ? 0.016 : 0.023;
+  const eventGain = (event === 'shoot' ? 0.016 : 0.023) * SOUND_EFFECT_GAIN_BOOST;
   playSkinAccent(context, event, theme, eventGain * rarityGain);
   if (
     (event === 'success' || event === 'unit' || event === 'destroy' || event === 'win') &&

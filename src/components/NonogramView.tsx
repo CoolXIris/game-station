@@ -220,8 +220,8 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
 
   const maxRowClueLen = Math.max(...clues.rowClues.map((c) => c.length));
   const maxColClueLen = Math.max(...clues.colClues.map((c) => c.length));
-  const rowClueWidth = Math.max(54, maxRowClueLen * 18 + 16);
-  const colClueHeight = Math.max(52, maxColClueLen * 18 + 14);
+  const rowClueWidth = Math.max(44, maxRowClueLen * 15 + 14);
+  const colClueHeight = Math.max(44, maxColClueLen * 15 + 12);
 
   return (
     <div>
@@ -389,11 +389,39 @@ export function NonogramView({ progress, onGameWon, onEquipSkin }: NonogramViewP
               </div>
             </div>
           </div>
+
+          {/* Mobile Quick Paint Bar directly under grid */}
+          <div className="nono-mobile-tools">
+            <button
+              type="button"
+              className={`action-btn ${tool === 'fill' ? 'active' : ''}`}
+              onClick={() => setTool('fill')}
+            >
+              <Paintbrush size={16} />
+              <span>Isi Piksel</span>
+            </button>
+            <button
+              type="button"
+              className={`action-btn ${tool === 'cross' ? 'active' : ''}`}
+              onClick={() => setTool('cross')}
+            >
+              <X size={16} />
+              <span>Tandai ✕</span>
+            </button>
+            <button
+              type="button"
+              className={`action-btn ${tool === 'erase' ? 'active' : ''}`}
+              onClick={() => setTool('erase')}
+            >
+              <Eraser size={16} />
+              <span>Hapus</span>
+            </button>
+          </div>
         </div>
 
         {/* Right Side: Tools & Puzzle Picker */}
         <aside className="glass-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div>
+          <div className="nono-desktop-tools">
             <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
               Alat Gambar (Bisa klik & geser)
             </div>

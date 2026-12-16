@@ -172,6 +172,7 @@ export function TypingShooterView({
     wpm: 0,
     accuracy: 100,
     wordsDestroyed: 0,
+    lockedWord: null as { word: string; typedIndex: number } | null,
   });
   const [runOutcome, setRunOutcome] = useState<TypingOutcome | null>(null);
 
@@ -280,6 +281,7 @@ export function TypingShooterView({
         wpm: 0,
         accuracy: 100,
         wordsDestroyed: 0,
+        lockedWord: null,
       });
       setStatus('playing');
     },
@@ -578,6 +580,7 @@ export function TypingShooterView({
                 ? Math.round((s.correctChars / s.totalKeystrokes) * 100)
                 : 100,
             wordsDestroyed: s.wordsDestroyed,
+            lockedWord: null,
           });
           finishRun(false);
         } else if (s.spawnedInWave >= plan.totalEnemies && s.enemies.length === 0) {
@@ -594,6 +597,7 @@ export function TypingShooterView({
                   ? Math.round((s.correctChars / s.totalKeystrokes) * 100)
                   : 100,
               wordsDestroyed: s.wordsDestroyed,
+              lockedWord: null,
             });
             finishRun(true);
           } else {
@@ -635,8 +639,10 @@ export function TypingShooterView({
         }
 
         hudSyncAccum += dt;
-        if (hudSyncAccum >= 0.12) {
+        if (hudSyncAccum >= 0.1) {
           hudSyncAccum = 0;
+          const lockedEnemy =
+            s.lockedId !== null ? s.enemies.find((e) => e.id === s.lockedId) : undefined;
           setHud({
             wave: s.wave,
             score: s.score,
@@ -649,6 +655,9 @@ export function TypingShooterView({
                 ? Math.round((s.correctChars / s.totalKeystrokes) * 100)
                 : 100,
             wordsDestroyed: s.wordsDestroyed,
+            lockedWord: lockedEnemy
+              ? { word: lockedEnemy.word, typedIndex: lockedEnemy.typedIndex }
+              : null,
           });
         }
       }
@@ -1143,6 +1152,60 @@ export function TypingShooterView({
               </div>
             )}
           </div>
+
+          {/* Mobile / Touch Cockpit Bar */}
+          {status === 'playing' && (
+            <div className="typing-mobile-cockpit">
+              <button
+                type="button"
+                className="typing-kbd-trigger"
+                onClick={() => mobileInputRef.current?.focus()}
+              >
+                <Crosshair size={15} color={activeRarity.color} />
+                <span className="mono" style={{ fontSize: '0.84rem' }}>
+                  {hud.lockedWord ? (
+                    <>
+                      <span style={{ color: activeRarity.color }}>
+                        {hud.lockedWord.word.slice(0, hud.lockedWord.typedIndex)}
+                      </span>
+                      <span>{hud.lockedWord.word.slice(hud.lockedWord.typedIndex)}</span>
+                    </>
+                  ) : (
+                    'Ketuk di sini untuk mengetik'
+                  )}
+                </span>
+              </button>
+
+              {hud.ultimateLevel > 0 ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ padding: '0.52rem 0.85rem', fontSize: '0.78rem', flexShrink: 0 }}
+                  onClick={() => {
+                    activateUltimate();
+                    mobileInputRef.current?.focus();
+                  }}
+                >
+                  <Zap size={14} />
+                  Ultimate
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ padding: '0.52rem 0.78rem', fontSize: '0.76rem', flexShrink: 0 }}
+                  disabled={!hud.lockedWord}
+                  onClick={() => {
+                    simRef.current.lockedId = null;
+                    setHud((prev) => ({ ...prev, lockedWord: null }));
+                    mobileInputRef.current?.focus();
+                  }}
+                >
+                  Ganti Target
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Controls & Ship Skin Panel */}
